@@ -36,10 +36,18 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
   String _selectedFilter = 'all';
   final List<String> _filterOptions = ['all', 'live', 'concerts', 'festivals'];
 
+  // Adicionar controlador para o campo de pesquisa
+  final TextEditingController _searchController = TextEditingController();
+  bool _isSearchExpanded = false;
+
+  // Adicionar variável para eventos filtrados
+  List<GlobalEvent> _filteredEvents = [];
+
   @override
   void initState() {
     super.initState();
     _initAnimations();
+    _filteredEvents = _events;  // Inicializar com todos os eventos
   }
 
   void _initAnimations() {
@@ -415,20 +423,120 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
   }
 
   List<GlobalEvent> _getFilteredEvents() {
-    switch (_selectedFilter) {
-      case 'live':
-        return _events.where((event) => event.isLive).toList();
-      case 'concerts':
-        return _events.where((event) => event.type == EventType.concert).toList();
-      case 'festivals':
-        return _events.where((event) => event.type == EventType.festival).toList();
-      default:
-        return _events;
+    // Primeiro aplicar filtro de tipo (todos, ao vivo, shows, festivais)
+    List<GlobalEvent> events = _events.where((event) {
+      switch (_selectedFilter) {
+        case 'live':
+          return event.isLive;
+        case 'concerts':
+          return event.type == EventType.concert;
+        case 'festivals':
+          return event.type == EventType.festival;
+        default:
+          return true;
+      }
+    }).toList();
+
+    // Depois aplicar filtro de busca por localização
+    if (_searchController.text.isNotEmpty) {
+      final searchTerms = _searchController.text.toLowerCase().split(' ');
+      events = events.where((event) {
+        final venueLower = event.venue.toLowerCase();
+        // Verificar se todos os termos de busca estão presentes no local
+        return searchTerms.every((term) => venueLower.contains(term));
+      }).toList();
     }
+
+    return events;
+  }
+
+  void _updateFilters() {
+    setState(() {
+      _filteredEvents = _getFilteredEvents();
+    });
+  }
+
+  Widget _buildEventsList() {
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      itemCount: _filteredEvents.length,
+      itemBuilder: (context, index) {
+        final event = _filteredEvents[index];
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: Colors.white.withAlpha(10),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: ListTile(
+            dense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            leading: Stack(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: _getEventColor(event),
+                  child: Icon(
+                    event.type.iconData,
+                    size: 16,
+                    color: Colors.white,
+                  ),
+                ),
+                if (event.isLive)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                    ).animate(onPlay: (controller) => controller.repeat())
+                      .scale(begin: const Offset(1.0, 1.0), end: const Offset(1.3, 1.3))
+                      .then()
+                      .scale(begin: const Offset(1.3, 1.3), end: const Offset(1.0, 1.0)),
+                  ),
+              ],
+            ),
+            title: Text(
+              event.title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              '${event.artists.first} • ${event.venue}',
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 11,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: Text(
+              event.timeUntilStartFormatted,
+              style: TextStyle(
+                color: event.isLive ? Colors.red : Colors.white60,
+                fontSize: 10,
+                fontWeight: event.isLive ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+            onTap: () => _showEventInfo(event),
+          ),
+        );
+      },
+    );
   }
 
   @override
   void dispose() {
+    _searchController.dispose();
     _rotationController.dispose();
     _pulseController.dispose();
     _dayNightController.dispose();
@@ -580,6 +688,149 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Atualizar o método que constrói a barra de filtros
+  Widget _buildFilterBar() {
+    return Container(
+      margin: EdgeInsets.only(
+        top: MediaQuery.of(context).padding.top + 16,
+        left: 16,
+        right: 16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Barra de filtros
+          Container(
+            height: 50,
+            decoration: BoxDecoration(
+              color: Colors.black.withAlpha(180),
+              borderRadius: BorderRadius.circular(25),
+              border: Border.all(color: AppColors.primary.withAlpha(100)),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 16),
+                const Icon(Icons.filter_list, color: Colors.white70, size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _filterOptions.map((filter) {
+                        final isSelected = _selectedFilter == filter;
+                        return GestureDetector(
+                          onTap: () => setState(() => _selectedFilter = filter),
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: isSelected ? AppColors.primary : Colors.transparent,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              _getFilterLabel(filter),
+                              style: TextStyle(
+                                color: isSelected ? Colors.white : Colors.white70,
+                                fontSize: 12,
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(
+                    _isSearchExpanded ? Icons.close : Icons.search,
+                    color: _isSearchExpanded ? AppColors.primary : Colors.white70,
+                    size: 20,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _isSearchExpanded = !_isSearchExpanded;
+                      if (!_isSearchExpanded) {
+                        _searchController.clear();
+                      }
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+          // Campo de busca expansível
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: _isSearchExpanded ? 50 : 0,
+            margin: EdgeInsets.only(
+              top: _isSearchExpanded ? 8 : 0,
+            ),
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 200),
+              opacity: _isSearchExpanded ? 1.0 : 0.0,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1A1A1A),
+                  borderRadius: BorderRadius.circular(25),
+                  border: Border.all(
+                    color: AppColors.primary.withAlpha(50),
+                    width: 1.5,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 16),
+                    Icon(
+                      Icons.location_on,
+                      color: Colors.white.withAlpha(150),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Buscar por país, cidade ou estado...',
+                          hintStyle: TextStyle(
+                            color: Colors.white.withAlpha(100),
+                            fontSize: 14,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                        ),
+                        onChanged: (value) {
+                          _updateFilters();
+                        },
+                      ),
+                    ),
+                    if (_searchController.text.isNotEmpty)
+                      IconButton(
+                        icon: Icon(
+                          Icons.clear,
+                          color: Colors.white.withAlpha(150),
+                          size: 18,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _searchController.clear();
+                          });
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -752,56 +1003,7 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
             // Interface estilo Google Earth
             if (_showUI) ...[
               // Barra de filtros no topo
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 16,
-                left: 16,
-                right: 16,
-                child: Container(
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withAlpha(180),
-                    borderRadius: BorderRadius.circular(25),
-                    border: Border.all(color: AppColors.primary.withAlpha(100)),
-                  ),
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 16),
-                      const Icon(Icons.filter_list, color: Colors.white70, size: 20),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: _filterOptions.map((filter) {
-                              final isSelected = _selectedFilter == filter;
-                              return GestureDetector(
-                                onTap: () => setState(() => _selectedFilter = filter),
-                                child: Container(
-                                  margin: const EdgeInsets.only(right: 8),
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: isSelected ? AppColors.primary : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    _getFilterLabel(filter),
-                                    style: TextStyle(
-                                      color: isSelected ? Colors.white : Colors.white70,
-                                      fontSize: 12,
-                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
+              _buildFilterBar(),
 
 
               // Painel de localizações (esquerda)
@@ -849,7 +1051,7 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
                             ),
                             const Spacer(),
                             Text(
-                              '${_getFilteredEvents().length}',
+                              '${_filteredEvents.length}',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
@@ -862,81 +1064,7 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
                       
                       // Lista de eventos
                       Expanded(
-                        child: ListView.builder(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          itemCount: _getFilteredEvents().length,
-                          itemBuilder: (context, index) {
-                            final event = _getFilteredEvents()[index];
-                            return Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withAlpha(10),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: ListTile(
-                                dense: true,
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                                leading: Stack(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 18,
-                                      backgroundColor: _getEventColor(event),
-                                      child: Icon(
-                                        event.type.iconData,
-                                        size: 16,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    if (event.isLive)
-                                      Positioned(
-                                        right: 0,
-                                        top: 0,
-                                        child: Container(
-                                          width: 8,
-                                          height: 8,
-                                          decoration: const BoxDecoration(
-                                            color: Colors.red,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ).animate(onPlay: (controller) => controller.repeat())
-                                          .scale(begin: const Offset(1.0, 1.0), end: const Offset(1.3, 1.3))
-                                          .then()
-                                          .scale(begin: const Offset(1.3, 1.3), end: const Offset(1.0, 1.0)),
-                                      ),
-                                  ],
-                                ),
-                                title: Text(
-                                  event.title,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                subtitle: Text(
-                                  '${event.artists.first} • ${event.venue}',
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 11,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                trailing: Text(
-                                  event.timeUntilStartFormatted,
-                                  style: TextStyle(
-                                    color: event.isLive ? Colors.red : Colors.white60,
-                                    fontSize: 10,
-                                    fontWeight: event.isLive ? FontWeight.bold : FontWeight.normal,
-                                  ),
-                                ),
-                                onTap: () => _showEventInfo(event),
-                              ),
-                            );
-                          },
-                        ),
+                        child: _buildEventsList(),
                       ),
                     ],
                   ),
