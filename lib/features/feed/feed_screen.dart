@@ -17,6 +17,8 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
   String _currentFilter = 'Following';
   late final AnimationController _albumArtController;
   late final Animation<double> _albumArtAnimation;
+  final LayerLink _filterButtonLayerLink = LayerLink();
+  OverlayEntry? _filterOverlay;
 
   final List<FilterOption> _filterOptions = [
     FilterOption(
@@ -443,6 +445,7 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _filterOverlay?.remove();
     _albumArtController.dispose();
     super.dispose();
   }
@@ -468,86 +471,115 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
     }
   }
 
-  void _showFilterSheet() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surface,
-      builder: (context) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  const Text(
-                    'Filter Feed',
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.close, size: 20),
-                    onPressed: () => Navigator.pop(context),
-                    color: AppColors.textLight,
-                  ),
-                ],
-              ),
+  void _toggleFilterMenu() {
+    if (_filterOverlay == null) {
+      _showFilterMenu();
+    } else {
+      _hideFilterMenu();
+    }
+  }
+
+  void _hideFilterMenu() {
+    _filterOverlay?.remove();
+    _filterOverlay = null;
+  }
+
+  void _showFilterMenu() {
+    final overlay = Overlay.of(context);
+    final renderBox = context.findRenderObject() as RenderBox;
+    final size = renderBox.size;
+
+    _filterOverlay = OverlayEntry(
+      builder: (context) => Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              onTap: _hideFilterMenu,
+              behavior: HitTestBehavior.opaque,
+              child: Container(color: Colors.transparent),
             ),
-            const SizedBox(height: 8),
-            ..._filterOptions.map((option) => InkWell(
-              onTap: () {
-                setState(() => _currentFilter = option.id);
-                Navigator.pop(context);
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                color: _currentFilter == option.id
-                    ? AppColors.primary.withAlpha((0.1 * 255).round())
-                    : null,
-                child: Row(
-                  children: [
-                    Icon(
-                      option.icon,
-                      color: _currentFilter == option.id
-                          ? AppColors.primary
-                          : AppColors.text,
-                      size: 18,
+          ),
+          Positioned(
+            width: 200,
+            child: CompositedTransformFollower(
+              link: _filterButtonLayerLink,
+              offset: const Offset(0, 40),
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.primary.withAlpha((0.1 * 255).round()),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        option.label,
-                        style: TextStyle(
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: _filterOptions.map((option) => InkWell(
+                      onTap: () {
+                        setState(() => _currentFilter = option.id);
+                        _hideFilterMenu();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
                           color: _currentFilter == option.id
-                              ? AppColors.primary
-                              : AppColors.text,
-                          fontSize: 14,
-                          fontWeight: _currentFilter == option.id
-                              ? FontWeight.w500
-                              : FontWeight.normal,
+                              ? AppColors.primary.withAlpha((0.1 * 255).round())
+                              : null,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              option.icon,
+                              size: 18,
+                              color: _currentFilter == option.id
+                                  ? AppColors.primary
+                                  : AppColors.text,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                option.label,
+                                style: TextStyle(
+                                  color: _currentFilter == option.id
+                                      ? AppColors.primary
+                                      : AppColors.text,
+                                  fontSize: 14,
+                                  fontWeight: _currentFilter == option.id
+                                      ? FontWeight.w500
+                                      : FontWeight.normal,
+                                ),
+                              ),
+                            ),
+                            if (_currentFilter == option.id)
+                              const Icon(
+                                Icons.check,
+                                size: 16,
+                                color: AppColors.primary,
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                    if (_currentFilter == option.id)
-                      const Icon(
-                        Icons.check,
-                        color: AppColors.primary,
-                        size: 18,
-                      ),
-                  ],
+                    )).toList(),
+                  ),
                 ),
               ),
-            )),
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
+
+    overlay.insert(_filterOverlay!);
   }
 
   bool _isVerified(MapUser user) {
@@ -893,43 +925,46 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
                   ),
                   const SizedBox(width: 12),
                   // Filtro atual
-                  InkWell(
-                    onTap: _showFilterSheet,
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppColors.primary.withAlpha((0.2 * 255).round()),
-                          width: 1,
+                  CompositedTransformTarget(
+                    link: _filterButtonLayerLink,
+                    child: InkWell(
+                      onTap: _toggleFilterMenu,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: AppColors.primary.withAlpha((0.2 * 255).round()),
+                            width: 1,
+                          ),
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            currentOption.icon,
-                            size: 16,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            currentOption.label,
-                            style: const TextStyle(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              currentOption.icon,
+                              size: 16,
                               color: AppColors.primary,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
                             ),
-                          ),
-                          const SizedBox(width: 2),
-                          const Icon(
-                            Icons.arrow_drop_down,
-                            color: AppColors.primary,
-                            size: 16,
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            Text(
+                              currentOption.label,
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            const Icon(
+                              Icons.arrow_drop_down,
+                              color: AppColors.primary,
+                              size: 16,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
