@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
+import '../../services/theme_service.dart';
 import '../../theme/colors.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final ThemeService _themeService = ThemeService();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -23,21 +31,21 @@ class SettingsScreen extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.arrow_back,
-                        color: AppColors.text,
+                        color: Theme.of(context).iconTheme.color,
                       ),
                     ),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Configurações',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.text,
+                        color: Theme.of(context).textTheme.bodyLarge?.color,
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
@@ -52,6 +60,17 @@ class SettingsScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
+                  _buildSection(
+                    'Aparência',
+                    [
+                      _buildSettingItem(
+                        icon: _themeService.isDarkMode ? Icons.dark_mode : Icons.light_mode,
+                        title: 'Tema',
+                        subtitle: _themeService.currentThemeName,
+                        onTap: () => _showThemeDialog(),
+                      ),
+                    ],
+                  ),
                   _buildSection(
                     'Conta',
                     [
@@ -150,7 +169,9 @@ class SettingsScreen extends StatelessWidget {
           child: Text(
             title,
             style: TextStyle(
-              color: AppColors.textLight,
+              color: Theme.of(context).brightness == Brightness.dark 
+                  ? AppColors.textLight 
+                  : AppColors.lightTextLight,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
@@ -158,7 +179,7 @@ class SettingsScreen extends StatelessWidget {
         ),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
@@ -192,7 +213,7 @@ class SettingsScreen extends StatelessWidget {
           children: [
             Icon(
               icon,
-              color: isDestructive ? AppColors.error : AppColors.text,
+              color: isDestructive ? AppColors.error : Theme.of(context).iconTheme.color,
               size: 24,
             ),
             const SizedBox(width: 16),
@@ -203,7 +224,7 @@ class SettingsScreen extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      color: isDestructive ? AppColors.error : AppColors.text,
+                      color: isDestructive ? AppColors.error : Theme.of(context).textTheme.bodyLarge?.color,
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                     ),
@@ -212,8 +233,10 @@ class SettingsScreen extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: const TextStyle(
-                        color: AppColors.textLight,
+                      style: TextStyle(
+                        color: Theme.of(context).brightness == Brightness.dark 
+                            ? AppColors.textLight 
+                            : AppColors.lightTextLight,
                         fontSize: 14,
                       ),
                     ),
@@ -223,9 +246,113 @@ class SettingsScreen extends StatelessWidget {
             ),
             Icon(
               Icons.chevron_right,
-              color: isDestructive ? AppColors.error : AppColors.textLight,
+              color: isDestructive ? AppColors.error : (Theme.of(context).brightness == Brightness.dark 
+                  ? AppColors.textLight 
+                  : AppColors.lightTextLight),
               size: 24,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showThemeDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: Theme.of(context).cardColor,
+        title: Text(
+          'Selecionar Tema',
+          style: TextStyle(
+            color: Theme.of(context).textTheme.bodyLarge?.color,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildThemeOption(
+              title: 'Claro',
+              icon: Icons.light_mode,
+              isSelected: _themeService.isLightMode,
+              onTap: () async {
+                final navigator = Navigator.of(context);
+                await _themeService.setThemeMode(ThemeMode.light);
+                if (mounted) {
+                  setState(() {});
+                  navigator.pop();
+                }
+              },
+            ),
+            _buildThemeOption(
+              title: 'Escuro',
+              icon: Icons.dark_mode,
+              isSelected: _themeService.isDarkMode,
+              onTap: () async {
+                final navigator = Navigator.of(context);
+                await _themeService.setThemeMode(ThemeMode.dark);
+                if (mounted) {
+                  setState(() {});
+                  navigator.pop();
+                }
+              },
+            ),
+            _buildThemeOption(
+              title: 'Sistema',
+              icon: Icons.settings_suggest,
+              isSelected: _themeService.isSystemMode,
+              onTap: () async {
+                final navigator = Navigator.of(context);
+                await _themeService.setThemeMode(ThemeMode.system);
+                if (mounted) {
+                  setState(() {});
+                  navigator.pop();
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildThemeOption({
+    required String title,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              color: isSelected ? AppColors.primary : Theme.of(context).iconTheme.color,
+              size: 24,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: isSelected ? AppColors.primary : Theme.of(context).textTheme.bodyLarge?.color,
+                  fontSize: 16,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ),
+            if (isSelected)
+              const Icon(
+                Icons.check,
+                color: AppColors.primary,
+                size: 20,
+              ),
           ],
         ),
       ),
@@ -236,29 +363,33 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text(
+        backgroundColor: Theme.of(context).cardColor,
+        title: Text(
           'Excluir Conta',
           style: TextStyle(
-            color: AppColors.text,
+            color: Theme.of(context).textTheme.bodyLarge?.color,
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
         ),
-        content: const Text(
+        content: Text(
           'Tem certeza que deseja excluir sua conta? Esta ação não pode ser desfeita.',
           style: TextStyle(
-            color: AppColors.textLight,
+            color: Theme.of(context).brightness == Brightness.dark 
+                ? AppColors.textLight 
+                : AppColors.lightTextLight,
             fontSize: 16,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text(
+            child: Text(
               'Cancelar',
               style: TextStyle(
-                color: AppColors.textLight,
+                color: Theme.of(context).brightness == Brightness.dark 
+                    ? AppColors.textLight 
+                    : AppColors.lightTextLight,
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
@@ -279,20 +410,20 @@ class SettingsScreen extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Column(
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CircularProgressIndicator(
+                        const CircularProgressIndicator(
                           color: AppColors.primary,
                         ),
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
                         Text(
                           'Excluindo conta...',
                           style: TextStyle(
-                            color: AppColors.text,
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
                             fontSize: 16,
                           ),
                         ),

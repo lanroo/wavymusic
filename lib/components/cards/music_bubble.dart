@@ -25,7 +25,7 @@ class MusicBubble extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardColor,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -58,10 +58,10 @@ class MusicBubble extends StatelessWidget {
                       children: [
                         Text(
                           user.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.text,
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
                           ),
                         ),
                         // Indicador de post se for um post musical
@@ -87,10 +87,10 @@ class MusicBubble extends StatelessWidget {
                     ),
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.text,
+                        color: Theme.of(context).textTheme.bodyLarge?.color,
                         letterSpacing: -0.5,
                       ),
                     ),
@@ -108,18 +108,22 @@ class MusicBubble extends StatelessWidget {
               // Artista
               Text(
                 artist,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.textLight,
+                  color: Theme.of(context).brightness == Brightness.dark 
+                      ? AppColors.textLight 
+                      : AppColors.lightTextLight,
                 ),
               ),
               const SizedBox(width: 8),
               Container(
                 width: 4,
                 height: 4,
-                decoration: const BoxDecoration(
-                  color: AppColors.textLight,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).brightness == Brightness.dark 
+                      ? AppColors.textLight 
+                      : AppColors.lightTextLight,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -131,13 +135,13 @@ class MusicBubble extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
                   user.mood,
-                  style: const TextStyle(
-                    color: AppColors.text,
+                  style: TextStyle(
+                    color: Theme.of(context).textTheme.bodyLarge?.color,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),

@@ -237,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       width: 300,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardColor,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -260,8 +260,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       children: [
                         Text(
                           user.name,
-                          style: const TextStyle(
-                            color: AppColors.text,
+                          style: TextStyle(
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -289,8 +289,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ),
                     Text(
                       user.username,
-                      style: const TextStyle(
-                        color: AppColors.textLight,
+                      style: TextStyle(
+                        color: Theme.of(context).brightness == Brightness.dark 
+                            ? AppColors.textLight 
+                            : AppColors.lightTextLight,
                         fontSize: 14,
                       ),
                     ),
@@ -298,7 +300,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close, color: AppColors.textLight),
+                icon: Icon(
+                  Icons.close, 
+                  color: Theme.of(context).brightness == Brightness.dark 
+                      ? AppColors.textLight 
+                      : AppColors.lightTextLight,
+                ),
                 onPressed: _closeUserBubble,
               ),
             ],
@@ -347,7 +354,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Row(
@@ -360,8 +367,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     const SizedBox(width: 4),
                     Text(
                       stats.energy,
-                      style: const TextStyle(
-                        color: AppColors.text,
+                      style: TextStyle(
+                        color: Theme.of(context).textTheme.bodyLarge?.color,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
@@ -374,8 +381,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           const SizedBox(height: 12),
           Text(
             title,
-            style: const TextStyle(
-              color: AppColors.text,
+            style: TextStyle(
+              color: Theme.of(context).textTheme.bodyLarge?.color,
               fontSize: 18,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.5,
@@ -383,8 +390,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
           Text(
             artist,
-            style: const TextStyle(
-              color: AppColors.textLight,
+            style: TextStyle(
+              color: Theme.of(context).brightness == Brightness.dark 
+                  ? AppColors.textLight 
+                  : AppColors.lightTextLight,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -410,8 +419,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               const Spacer(),
               Text(
                 _getTimeAgo(timestamp),
-                style: const TextStyle(
-                  color: AppColors.textLight,
+                style: TextStyle(
+                  color: Theme.of(context).brightness == Brightness.dark 
+                      ? AppColors.textLight 
+                      : AppColors.lightTextLight,
                   fontSize: 12,
                 ),
               ),
@@ -425,12 +436,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Widget _buildStatButton(IconData icon, String label) {
     return Row(
       children: [
-        Icon(icon, color: AppColors.textLight, size: 20),
+        Icon(
+          icon, 
+          color: Theme.of(context).brightness == Brightness.dark 
+              ? AppColors.textLight 
+              : AppColors.lightTextLight, 
+          size: 20
+        ),
         const SizedBox(width: 4),
         Text(
           label,
-          style: const TextStyle(
-            color: AppColors.textLight,
+          style: TextStyle(
+            color: Theme.of(context).brightness == Brightness.dark 
+                ? AppColors.textLight 
+                : AppColors.lightTextLight,
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
@@ -480,6 +499,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mapOverlayColor = isDark ? AppColors.primary.withAlpha(20) : AppColors.primary.withAlpha(10);
+    final markerBorderColor = isDark ? Colors.white : Colors.black;
+    final markerShadowColor = isDark ? Colors.black.withAlpha(100) : Colors.grey.withAlpha(100);
+
     return Scaffold(
       body: Stack(
         children: [
@@ -500,23 +524,28 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 userAgentPackageName: 'com.example.wavy',
                 tileBuilder: (context, widget, tile) {
                   return ColorFiltered(
-                    colorFilter: const ColorFilter.matrix([
+                    colorFilter: ColorFilter.matrix(isDark ? [
                       0.9, 0.1, 0.3, 0, 50,   
                       0.1, 0.8, 0.2, 0, 30,  
                       0.2, 0.1, 0.9, 0, 50,   
                       0,   0,   0,   1, 0,   
+                    ] : [
+                      1, 0, 0, 0, 0,   
+                      0, 1, 0, 0, 0,  
+                      0, 0, 1, 0, 0,   
+                      0, 0, 0, 1, 0,   
                     ]),
                     child: widget,
                   );
                 },
               ),             
               Container(
-                color: AppColors.primary.withAlpha(20),
+                color: mapOverlayColor,
               ),
               
               MarkerLayer(
                 markers: [
-               
+                  // Current location marker
                   Marker(
                     point: _currentLocation,
                     child: Container(
@@ -525,31 +554,31 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            Colors.blue.shade400,
-                            Colors.blue.shade600,
+                            AppColors.primary.withAlpha(200),
+                            AppColors.primary,
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 4),
+                        border: Border.all(color: markerBorderColor, width: 4),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.blue.withAlpha(100),
+                            color: markerShadowColor,
                             blurRadius: 15,
                             spreadRadius: 3,
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.my_location,
-                        color: Colors.white,
+                        color: markerBorderColor,
                         size: 24,
                       ),
                     ),
                   ),
                   
-                  // Marcadores dos usuários - muito mais bonitos
+                  // User markers
                   ..._nearbyUsers.map((user) => Marker(
                     point: user.location,
                     child: AnimatedBuilder(
@@ -566,13 +595,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 gradient: LinearGradient(
                                   colors: [
                                     AppColors.primary,
-                                    AppColors.secondary,
+                                    AppColors.primary.withAlpha(200),
                                   ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 4),
+                                border: Border.all(color: markerBorderColor, width: 4),
                                 boxShadow: [
                                   BoxShadow(
                                     color: AppColors.primary.withAlpha(150),
@@ -580,7 +609,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                     spreadRadius: 5 * _pulseAnimation.value,
                                   ),
                                   BoxShadow(
-                                    color: Colors.white.withAlpha(100),
+                                    color: markerBorderColor.withAlpha(100),
                                     blurRadius: 10,
                                     spreadRadius: 2,
                                   ),
@@ -589,7 +618,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               child: Stack(
                                 alignment: Alignment.center,
                                 children: [
-                                  // Foto de perfil
+                                  // Profile photo
                                   ClipOval(
                                     child: user.profileImage != null
                                         ? Image.network(
@@ -601,15 +630,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                         : Container(
                                             width: 60,
                                             height: 60,
-                                            color: Colors.white.withAlpha(50),
-                                            child: const Icon(
+                                            color: markerBorderColor.withAlpha(50),
+                                            child: Icon(
                                               Icons.person,
-                                              color: Colors.white,
+                                              color: markerBorderColor,
                                               size: 30,
                                             ),
                                           ),
                                   ),
-                                  // Overlay gradiente
+                                  // Gradient overlay
                                   Container(
                                     width: 60,
                                     height: 60,
@@ -618,14 +647,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                       gradient: LinearGradient(
                                         colors: [
                                           AppColors.primary.withAlpha(100),
-                                          AppColors.secondary.withAlpha(150),
+                                          AppColors.primary.withAlpha(150),
                                         ],
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
                                       ),
                                     ),
                                   ),
-                                  // Ícone de música pequeno
+                                  // Music icon
                                   Positioned(
                                     bottom: 0,
                                     right: 0,
@@ -634,16 +663,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                       decoration: BoxDecoration(
                                         color: AppColors.primary,
                                         shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.white, width: 2),
+                                        border: Border.all(color: markerBorderColor, width: 2),
                                       ),
-                                      child: const Icon(
+                                      child: Icon(
                                         Icons.music_note,
-                                        color: Colors.white,
+                                        color: markerBorderColor,
                                         size: 14,
                                       ),
                                     ),
                                   ),
-                                  // Indicador de atividade
+                                  // Activity indicator
                                   Positioned(
                                     top: 0,
                                     right: 0,
@@ -653,7 +682,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                       decoration: BoxDecoration(
                                         color: Colors.greenAccent,
                                         shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.white, width: 2),
+                                        border: Border.all(color: markerBorderColor, width: 2),
                                       ),
                                     ),
                                   ),
@@ -668,7 +697,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ],
               ),
               
-              // Efeitos visuais adicionais
+              // Selection effect
               if (_selectedUserId != null)
                 MarkerLayer(
                   markers: [
@@ -691,7 +720,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ],
           ),
           
-          // Mensagem de erro
+          // Error message
           if (_errorMessage != null)
             Positioned(
               top: 50,
@@ -705,33 +734,35 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
                 child: Text(
                   _errorMessage!,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(
+                    color: markerBorderColor,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ),
             ),
           
-            // Balões de música
-            ..._nearbyUsers.map((user) {
-              if (_selectedUserId == user.id) {
-                return Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 16,
-                  child: _buildMusicBubble(user),
-                );
-              }
-              return const SizedBox.shrink();
-            }),
+          // Music bubbles
+          ..._nearbyUsers.map((user) {
+            if (_selectedUserId == user.id) {
+              return Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: _buildMusicBubble(user),
+              );
+            }
+            return const SizedBox.shrink();
+          }),
           
-          // Botão de localização
+          // Location button
           Positioned(
             right: 16,
             bottom: 16,
             child: FloatingActionButton(
               onPressed: _animateToCurrentLocation,
               backgroundColor: AppColors.primary,
-              child: const Icon(Icons.my_location, color: Colors.white),
+              child: Icon(Icons.my_location, color: markerBorderColor),
             ),
           ),
         ],

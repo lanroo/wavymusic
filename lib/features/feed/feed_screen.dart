@@ -520,7 +520,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 color: Colors.transparent,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: Theme.of(context).cardColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: AppColors.primary.withAlpha((0.1 * 255).round()),
@@ -555,7 +555,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                               size: 18,
                               color: _currentFilter == option.id
                                   ? AppColors.primary
-                                  : AppColors.text,
+                                  : Theme.of(context).textTheme.bodyLarge?.color,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -564,7 +564,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                                 style: TextStyle(
                                   color: _currentFilter == option.id
                                       ? AppColors.primary
-                                      : AppColors.text,
+                                      : Theme.of(context).textTheme.bodyLarge?.color,
                                   fontSize: 14,
                                   fontWeight: _currentFilter == option.id
                                       ? FontWeight.w500
@@ -640,13 +640,19 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
     
     // Determina se é um post ou track atual
     final bool isPost = user.musicPost != null;
-    final String title = isPost ? user.musicPost!.title : user.currentTrack!.title;
-    final String artist = isPost ? user.musicPost!.artist : user.currentTrack!.artist;
-    final String? albumArt = isPost ? user.musicPost!.albumArt : user.currentTrack!.albumArt;
-    final String streamingService = isPost ? user.musicPost!.streamingService : user.currentTrack!.streamingService;
-    final TrackStats stats = isPost ? user.musicPost!.stats : user.currentTrack!.stats;
-    final DateTime timestamp = isPost ? user.musicPost!.postedAt : user.currentTrack!.startedPlaying;
-    
+    final String title = isPost ? user.musicPost!.title : (user.currentTrack?.title ?? 'Unknown');
+    final String artist = isPost ? user.musicPost!.artist : (user.currentTrack?.artist ?? 'Unknown Artist');
+    final String? albumArt = isPost ? user.musicPost!.albumArt : user.currentTrack?.albumArt;
+    final String streamingService = isPost ? user.musicPost!.streamingService : (user.currentTrack?.streamingService ?? 'spotify');
+    final TrackStats stats = isPost ? user.musicPost!.stats : (user.currentTrack?.stats ?? TrackStats(
+      listenerCount: 0,
+      likeCount: 0,
+      genres: ['Unknown'],
+      duration: const Duration(minutes: 3),
+      energy: 'medium',
+    ));
+    final DateTime timestamp = isPost ? user.musicPost!.postedAt : (user.currentTrack?.startedPlaying ?? DateTime.now());
+
     // Calcula progresso para tracks ou tempo desde post
     double? progress;
     if (!isPost && user.currentTrack != null) {
@@ -656,7 +662,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
     }
 
     return Card(
-      color: AppColors.surface,
+      color: Theme.of(context).cardColor,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -685,8 +691,8 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                         bottom: -2,
                         child: Container(
                           padding: const EdgeInsets.all(2),
-                          decoration: const BoxDecoration(
-                            color: AppColors.surface,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).cardColor,
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -707,8 +713,8 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                         children: [
                           Text(
                             user.name,
-                            style: const TextStyle(
-                              color: AppColors.text,
+                            style: TextStyle(
+                              color: Theme.of(context).textTheme.bodyLarge?.color,
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
@@ -727,8 +733,10 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                         children: [
                           Text(
                             user.username,
-                            style: const TextStyle(
-                              color: AppColors.textLight,
+                            style: TextStyle(
+                              color: Theme.of(context).brightness == Brightness.dark 
+                                  ? AppColors.textLight 
+                                  : AppColors.lightTextLight,
                               fontSize: 14,
                             ),
                           ),
@@ -776,7 +784,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                         : Icons.person_add_outlined,
                     color: _userService.isFollowing(user.id)
                         ? AppColors.primary
-                        : AppColors.text,
+                        : Theme.of(context).iconTheme.color,
                   ),
                   onPressed: () {
                     setState(() {
@@ -830,24 +838,30 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                   const SizedBox(width: 4),
                   Text(
                     streamingService.toUpperCase(),
-                    style: const TextStyle(
-                      color: AppColors.textLight,
+                    style: TextStyle(
+                      color: Theme.of(context).brightness == Brightness.dark 
+                          ? AppColors.textLight 
+                          : AppColors.lightTextLight,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       letterSpacing: 0.5,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Icon(
+                  Icon(
                     Icons.schedule,
                     size: 14,
-                    color: AppColors.textLight,
+                    color: Theme.of(context).brightness == Brightness.dark 
+                        ? AppColors.textLight 
+                        : AppColors.lightTextLight,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     _getTimeAgo(timestamp),
-                    style: const TextStyle(
-                      color: AppColors.textLight,
+                    style: TextStyle(
+                      color: Theme.of(context).brightness == Brightness.dark 
+                          ? AppColors.textLight 
+                          : AppColors.lightTextLight,
                       fontSize: 12,
                     ),
                   ),
@@ -888,8 +902,8 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
-                          color: AppColors.text,
+                        style: TextStyle(
+                          color: Theme.of(context).textTheme.bodyLarge?.color,
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                         ),
@@ -897,8 +911,10 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                       const SizedBox(height: 4),
                       Text(
                         artist,
-                        style: const TextStyle(
-                          color: AppColors.textLight,
+                        style: TextStyle(
+                          color: Theme.of(context).brightness == Brightness.dark 
+                              ? AppColors.textLight 
+                              : AppColors.lightTextLight,
                           fontSize: 16,
                         ),
                       ),
@@ -931,8 +947,10 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                                 ),
                                 Text(
                                   _formatDuration(stats.duration),
-                                  style: const TextStyle(
-                                    color: AppColors.textLight,
+                                  style: TextStyle(
+                                    color: Theme.of(context).brightness == Brightness.dark 
+                                        ? AppColors.textLight 
+                                        : AppColors.lightTextLight,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -944,8 +962,10 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                         // Para posts, mostra apenas a duração
                         Text(
                           _formatDuration(stats.duration),
-                          style: const TextStyle(
-                            color: AppColors.textLight,
+                          style: TextStyle(
+                            color: Theme.of(context).brightness == Brightness.dark 
+                                ? AppColors.textLight 
+                                : AppColors.lightTextLight,
                             fontSize: 12,
                           ),
                         ),
@@ -962,13 +982,13 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.cardColor,
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   user.musicPost!.message!,
-                  style: const TextStyle(
-                    color: AppColors.text,
+                  style: TextStyle(
+                    color: Theme.of(context).textTheme.bodyLarge?.color,
                     fontSize: 14,
                     fontStyle: FontStyle.italic,
                   ),
@@ -1016,12 +1036,17 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Column(
           children: [
-            Icon(icon, color: AppColors.text),
+            Icon(
+              icon, 
+              color: Theme.of(context).textTheme.bodyLarge?.color,
+            ),
             const SizedBox(height: 4),
             Text(
               label,
-              style: const TextStyle(
-                color: AppColors.textLight,
+              style: TextStyle(
+                color: Theme.of(context).brightness == Brightness.dark 
+                    ? AppColors.textLight 
+                    : AppColors.lightTextLight,
                 fontSize: 12,
               ),
             ),
@@ -1035,10 +1060,11 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
     final String streamingService = user.musicPost?.streamingService ?? user.currentTrack?.streamingService ?? 'spotify';
     final service = _getStreamingService(streamingService);
     final isFollowing = _userService.isFollowing(user.id);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).cardColor,
       isScrollControlled: true,
       builder: (context) => Column(
         mainAxisSize: MainAxisSize.min,
@@ -1049,7 +1075,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
             width: 32,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.textLight.withAlpha((0.2 * 255).round()),
+              color: (isDark ? AppColors.textLight : AppColors.lightTextLight).withAlpha((0.2 * 255).round()),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -1071,7 +1097,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                         bottom: -2,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: Theme.of(context).cardColor,
                             shape: BoxShape.circle,
                           ),
                           padding: const EdgeInsets.all(2),
@@ -1093,9 +1119,9 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                       Row(
                         children: [
                           Text(
-                            user.username,
-                            style: const TextStyle(
-                              color: AppColors.text,
+                            user.name,
+                            style: TextStyle(
+                              color: Theme.of(context).textTheme.bodyLarge?.color,
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1113,9 +1139,9 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '@${user.username.toLowerCase()}',
+                        '@${user.username.toLowerCase().replaceAll('@', '')}',
                         style: TextStyle(
-                          color: AppColors.textLight,
+                          color: isDark ? AppColors.textLight : AppColors.lightTextLight,
                           fontSize: 14,
                         ),
                       ),
@@ -1130,7 +1156,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
             margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.cardColor,
+              color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: AppColors.primary.withAlpha((0.1 * 255).round()),
@@ -1157,8 +1183,8 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                     children: [
                       Text(
                         (user.musicPost?.title ?? user.currentTrack?.title) ?? 'Unknown',
-                        style: const TextStyle(
-                          color: AppColors.text,
+                        style: TextStyle(
+                          color: Theme.of(context).textTheme.bodyLarge?.color,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -1169,7 +1195,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                       Text(
                         (user.musicPost?.artist ?? user.currentTrack?.artist) ?? 'Unknown Artist',
                         style: TextStyle(
-                          color: AppColors.textLight,
+                          color: isDark ? AppColors.textLight : AppColors.lightTextLight,
                           fontSize: 12,
                         ),
                         maxLines: 1,
@@ -1203,7 +1229,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 // Follow
                 _buildMenuButton(
                   icon: isFollowing ? Icons.person_remove_outlined : Icons.person_add_outlined,
-                  iconColor: isFollowing ? AppColors.primary : AppColors.text,
+                  iconColor: isFollowing ? AppColors.primary : Theme.of(context).textTheme.bodyLarge?.color ?? AppColors.text,
                   label: isFollowing ? 'Unfollow' : 'Follow',
                   onTap: () {
                     setState(() {
@@ -1227,7 +1253,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 // Add to Playlist
                 _buildMenuButton(
                   icon: Icons.playlist_add,
-                  iconColor: AppColors.text,
+                  iconColor: Theme.of(context).textTheme.bodyLarge?.color ?? AppColors.text,
                   label: 'Add to Playlist',
                   onTap: () {
                     Navigator.pop(context);
@@ -1237,7 +1263,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 // Share
                 _buildMenuButton(
                   icon: Icons.share_outlined,
-                  iconColor: AppColors.text,
+                  iconColor: Theme.of(context).textTheme.bodyLarge?.color ?? AppColors.text,
                   label: 'Share',
                   onTap: () {
                     Navigator.pop(context);
@@ -1245,8 +1271,8 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                   },
                 ),
                 const SizedBox(height: 8),
-                const Divider(
-                  color: AppColors.textLight,
+                Divider(
+                  color: isDark ? AppColors.textLight : AppColors.lightTextLight,
                   height: 1,
                   indent: 0,
                   endIndent: 0,
@@ -1255,7 +1281,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 // Report
                 _buildMenuButton(
                   icon: Icons.block,
-                  iconColor: Color(0xFFFF3B30),
+                  iconColor: const Color(0xFFFF3B30),
                   label: 'Report',
                   onTap: () {
                     Navigator.pop(context);
@@ -1305,7 +1331,9 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
             Text(
               label,
               style: TextStyle(
-                color: label == 'Report' ? const Color(0xFFFF3B30) : AppColors.text,
+                color: label == 'Report' 
+                    ? const Color(0xFFFF3B30) 
+                    : Theme.of(context).textTheme.bodyLarge?.color,
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
@@ -1389,6 +1417,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final filteredUsers = _filteredUsers;
     final currentOption = _filterOptions.firstWhere((o) => o.id == _currentFilter);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: SafeArea(
@@ -1416,7 +1445,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: Theme.of(context).cardColor,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: AppColors.primary.withAlpha((0.2 * 255).round()),
@@ -1455,12 +1484,12 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                   IconButton(
                     icon: const Icon(Icons.notifications_outlined),
                     onPressed: () => Navigator.pushNamed(context, '/notifications'),
-                    color: AppColors.text,
+                    color: Theme.of(context).textTheme.bodyLarge?.color,
                   ),
                   IconButton(
                     icon: const Icon(Icons.settings_outlined),
                     onPressed: () => Navigator.pushNamed(context, '/settings'),
-                    color: AppColors.text,
+                    color: Theme.of(context).textTheme.bodyLarge?.color,
                   ),
                 ],
               ),
@@ -1472,7 +1501,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 margin: const EdgeInsets.symmetric(horizontal: 16),
                 height: 48,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
                     color: AppColors.primary.withAlpha((0.1 * 255).round()),
@@ -1482,8 +1511,8 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 child: TabBar(
                   controller: _tabController,
                   onTap: (index) => setState(() {}),
-                  labelColor: AppColors.text,
-                  unselectedLabelColor: AppColors.textLight,
+                  labelColor: Theme.of(context).textTheme.bodyLarge?.color,
+                  unselectedLabelColor: isDark ? AppColors.textLight : AppColors.lightTextLight,
                   indicator: BoxDecoration(
                     borderRadius: BorderRadius.circular(24),
                     color: AppColors.primary.withAlpha((0.1 * 255).round()),
@@ -1507,7 +1536,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                         style: TextStyle(
                           color: _tabController.index == 0
                               ? AppColors.primary
-                              : AppColors.textLight,
+                              : (isDark ? AppColors.textLight : AppColors.lightTextLight),
                           fontSize: 14,
                           fontWeight: _tabController.index == 0
                               ? FontWeight.w500
@@ -1521,7 +1550,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                               size: 18,
                               color: _tabController.index == 0
                                   ? AppColors.primary
-                                  : AppColors.textLight,
+                                  : (isDark ? AppColors.textLight : AppColors.lightTextLight),
                             ),
                             const SizedBox(width: 6),
                             const Text('Network'),
@@ -1535,7 +1564,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                         style: TextStyle(
                           color: _tabController.index == 1
                               ? AppColors.primary
-                              : AppColors.textLight,
+                              : (isDark ? AppColors.textLight : AppColors.lightTextLight),
                           fontSize: 14,
                           fontWeight: _tabController.index == 1
                               ? FontWeight.w500
@@ -1549,7 +1578,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                               size: 18,
                               color: _tabController.index == 1
                                   ? AppColors.primary
-                                  : AppColors.textLight,
+                                  : (isDark ? AppColors.textLight : AppColors.lightTextLight),
                             ),
                             const SizedBox(width: 6),
                             const Text('Verified'),
@@ -1580,13 +1609,15 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                                     ? Icons.explore_outlined
                                     : Icons.verified_outlined,
                             size: 48,
-                            color: AppColors.textLight,
+                            color: Theme.of(context).brightness == Brightness.dark 
+                                ? AppColors.textLight 
+                                : AppColors.lightTextLight,
                           ),
                           const SizedBox(height: 12),
-                          const Text(
+                          Text(
                             'Nothing here yet',
                             style: TextStyle(
-                              color: AppColors.text,
+                              color: Theme.of(context).textTheme.bodyLarge?.color,
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
                             ),
@@ -1594,8 +1625,10 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                           const SizedBox(height: 4),
                           Text(
                             _getEmptyStateMessage(_currentFilter),
-                            style: const TextStyle(
-                              color: AppColors.textLight,
+                            style: TextStyle(
+                              color: Theme.of(context).brightness == Brightness.dark 
+                                  ? AppColors.textLight 
+                                  : AppColors.lightTextLight,
                               fontSize: 14,
                             ),
                             textAlign: TextAlign.center,
