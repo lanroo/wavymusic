@@ -49,6 +49,21 @@ class GlobalEvent {
     return '${days}d ${hours}h';
   }
 
+  String get formattedDateTime {
+    // Meses em português
+    const meses = [
+      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+    ];
+    
+    final dia = startTime.day;
+    final mes = meses[startTime.month - 1];
+    final hora = startTime.hour.toString().padLeft(2, '0');
+    final minuto = startTime.minute.toString().padLeft(2, '0');
+    
+    return '$dia de $mes • $hora:$minuto';
+  }
+
   String get formattedLocation => '$city, $country';
   String get fullAddress => '$venue\n$address\n$city, $country';
 
