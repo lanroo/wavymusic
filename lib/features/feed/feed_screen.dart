@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
-import '../../components/app_bar/wavy_app_bar.dart';
 import '../../components/app_bar/wavy_app_bar_button.dart';
 import '../../models/map_user.dart';
 import '../../services/user_service.dart';

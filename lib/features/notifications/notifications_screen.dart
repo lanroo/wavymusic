@@ -1,8 +1,26 @@
 import 'package:flutter/material.dart';
+import '../../services/notification_service.dart';
 import '../../theme/colors.dart';
 
-class NotificationsScreen extends StatelessWidget {
+class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
+
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  final _notificationService = NotificationService();
+
+  @override
+  void initState() {
+    super.initState();
+    _initService();
+  }
+
+  Future<void> _initService() async {
+    await _notificationService.init();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,8 +61,58 @@ class NotificationsScreen extends StatelessWidget {
                     ),
                   ),
                   TextButton(
-                    onPressed: () {
-                      // TODO: Implementar limpar notificações
+                    onPressed: () async {
+                      final scaffoldMessenger = ScaffoldMessenger.of(context);
+                      final navigator = Navigator.of(context);
+                      
+                      // Mostra loading
+                      showDialog(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (context) => Center(
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircularProgressIndicator(
+                                  color: AppColors.primary,
+                                ),
+                                SizedBox(height: 16),
+                                Text(
+                                  'Limpando notificações...',
+                                  style: TextStyle(
+                                    color: AppColors.text,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+
+                      try {
+                        await _notificationService.clearNotifications();
+                        if (mounted) {
+                          navigator.pop(); // Fecha o loading
+                          setState(() {}); // Atualiza a lista
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                          navigator.pop(); // Fecha o loading
+                          scaffoldMessenger.showSnackBar(
+                            const SnackBar(
+                              content: Text('Erro ao limpar notificações. Tente novamente.'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      }
                     },
                     child: const Text(
                       'Limpar tudo',
@@ -69,6 +137,7 @@ class NotificationsScreen extends StatelessWidget {
                     message: 'Maria começou a seguir você',
                     time: '2 min',
                     type: NotificationType.follow,
+                    userId: '1',
                   ),
                   _buildNotification(
                     image: 'https://randomuser.me/api/portraits/men/32.jpg',
@@ -76,6 +145,7 @@ class NotificationsScreen extends StatelessWidget {
                     message: 'João está curtindo a mesma música que você',
                     time: '15 min',
                     type: NotificationType.like,
+                    userId: '2',
                   ),
                   _buildNotification(
                     image: 'https://randomuser.me/api/portraits/women/44.jpg',
@@ -83,6 +153,7 @@ class NotificationsScreen extends StatelessWidget {
                     message: 'Ana está ouvindo uma nova música perto de você',
                     time: '1h',
                     type: NotificationType.music,
+                    userId: '3',
                   ),
                   _buildNotification(
                     image: null,
@@ -90,6 +161,7 @@ class NotificationsScreen extends StatelessWidget {
                     message: 'Encontramos novas pessoas ouvindo música perto de você',
                     time: '2h',
                     type: NotificationType.location,
+                    userId: '4',
                   ),
                 ],
               ),
@@ -106,13 +178,12 @@ class NotificationsScreen extends StatelessWidget {
     required String message,
     required String time,
     required NotificationType type,
+    required String userId,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: InkWell(
-        onTap: () {
-          // TODO: Implementar ação da notificação
-        },
+        onTap: () => _notificationService.handleNotificationAction(context, type, userId),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -196,11 +267,4 @@ class NotificationsScreen extends StatelessWidget {
         return Icons.location_on_outlined;
     }
   }
-}
-
-enum NotificationType {
-  follow,
-  like,
-  music,
-  location,
 } 

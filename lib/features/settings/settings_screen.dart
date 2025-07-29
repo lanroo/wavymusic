@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../services/auth_service.dart';
 import '../../theme/colors.dart';
-import '../../components/app_bar/wavy_app_bar.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -9,91 +9,131 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: WavyAppBar(
-        title: 'Configurações',
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+      body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSection(
-              'Conta',
-              [
-                _buildOption(
-                  icon: Icons.person_outline,
-                  title: 'Informações da Conta',
-                  onTap: () {},
-                ),
-                _buildOption(
-                  icon: Icons.security,
-                  title: 'Segurança',
-                  onTap: () {},
-                ),
-                _buildOption(
-                  icon: Icons.privacy_tip_outlined,
-                  title: 'Privacidade',
-                  onTap: () {},
-                ),
-              ],
+            // Header com botão de voltar
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Icon(
+                        Icons.arrow_back,
+                        color: AppColors.text,
+                      ),
+                    ),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'Configurações',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 40), // Para manter o título centralizado
+                ],
+              ),
             ),
-            _buildSection(
-              'Preferências',
-              [
-                _buildOption(
-                  icon: Icons.notifications_outlined,
-                  title: 'Notificações',
-                  onTap: () {},
-                ),
-                _buildOption(
-                  icon: Icons.music_note_outlined,
-                  title: 'Streaming',
-                  subtitle: 'Spotify',
-                  onTap: () {},
-                ),
-                _buildOption(
-                  icon: Icons.language,
-                  title: 'Idioma',
-                  subtitle: 'Português',
-                  onTap: () {},
-                ),
-              ],
-            ),
-            _buildSection(
-              'Ajuda',
-              [
-                _buildOption(
-                  icon: Icons.help_outline,
-                  title: 'Central de Ajuda',
-                  onTap: () {},
-                ),
-                _buildOption(
-                  icon: Icons.info_outline,
-                  title: 'Sobre',
-                  onTap: () {},
-                ),
-                _buildOption(
-                  icon: Icons.description_outlined,
-                  title: 'Termos de Uso',
-                  onTap: () {},
-                ),
-              ],
-            ),
-            _buildSection(
-              'Dados',
-              [
-                _buildOption(
-                  icon: Icons.download_outlined,
-                  title: 'Baixar Meus Dados',
-                  onTap: () {},
-                ),
-                _buildOption(
-                  icon: Icons.delete_outline,
-                  title: 'Excluir Conta',
-                  onTap: () {},
-                  isDestructive: true,
-                ),
-              ],
+            // Lista de configurações
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  _buildSection(
+                    'Conta',
+                    [
+                      _buildSettingItem(
+                        icon: Icons.person_outline,
+                        title: 'Informações da Conta',
+                        onTap: () {},
+                      ),
+                      _buildSettingItem(
+                        icon: Icons.shield_outlined,
+                        title: 'Segurança',
+                        onTap: () {},
+                      ),
+                      _buildSettingItem(
+                        icon: Icons.lock_outline,
+                        title: 'Privacidade',
+                        onTap: () {},
+                      ),
+                    ],
+                  ),
+                  _buildSection(
+                    'Preferências',
+                    [
+                      _buildSettingItem(
+                        icon: Icons.notifications_outlined,
+                        title: 'Notificações',
+                        onTap: () {},
+                      ),
+                      _buildSettingItem(
+                        icon: Icons.music_note_outlined,
+                        title: 'Streaming',
+                        subtitle: 'Spotify',
+                        onTap: () {},
+                      ),
+                      _buildSettingItem(
+                        icon: Icons.language,
+                        title: 'Idioma',
+                        subtitle: 'Português',
+                        onTap: () {},
+                      ),
+                    ],
+                  ),
+                  _buildSection(
+                    'Ajuda',
+                    [
+                      _buildSettingItem(
+                        icon: Icons.help_outline,
+                        title: 'Central de Ajuda',
+                        onTap: () {},
+                      ),
+                      _buildSettingItem(
+                        icon: Icons.info_outline,
+                        title: 'Sobre',
+                        onTap: () {},
+                      ),
+                      _buildSettingItem(
+                        icon: Icons.description_outlined,
+                        title: 'Termos de Uso',
+                        onTap: () {},
+                      ),
+                    ],
+                  ),
+                  _buildSection(
+                    'Dados',
+                    [
+                      _buildSettingItem(
+                        icon: Icons.download_outlined,
+                        title: 'Baixar Meus Dados',
+                        onTap: () {},
+                      ),
+                      _buildSettingItem(
+                        icon: Icons.delete_outline,
+                        title: 'Excluir Conta',
+                        isDestructive: true,
+                        onTap: () {
+                          _showDeleteAccountDialog(context);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -101,28 +141,35 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSection(String title, List<Widget> children) {
+  Widget _buildSection(String title, List<Widget> items) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          padding: const EdgeInsets.symmetric(vertical: 16),
           child: Text(
             title,
             style: TextStyle(
+              color: AppColors.textLight,
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: AppColors.textLight,
             ),
           ),
         ),
-        ...children,
-        const Divider(height: 1),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            children: items,
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildOption({
+  Widget _buildSettingItem({
     required IconData icon,
     required String title,
     String? subtitle,
@@ -131,8 +178,16 @@ class SettingsScreen extends StatelessWidget {
   }) {
     return InkWell(
       onTap: onTap,
-      child: Padding(
+      child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: AppColors.primary.withAlpha((0.1 * 255).round()),
+              width: 1,
+            ),
+          ),
+        ),
         child: Row(
           children: [
             Icon(
@@ -148,31 +203,133 @@ class SettingsScreen extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 16,
                       color: isDestructive ? AppColors.error : AppColors.text,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        fontSize: 14,
+                      style: const TextStyle(
                         color: AppColors.textLight,
+                        fontSize: 14,
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-            if (!isDestructive)
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.textLight,
-                size: 20,
-              ),
+            Icon(
+              Icons.chevron_right,
+              color: isDestructive ? AppColors.error : AppColors.textLight,
+              size: 24,
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showDeleteAccountDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text(
+          'Excluir Conta',
+          style: TextStyle(
+            color: AppColors.text,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        content: const Text(
+          'Tem certeza que deseja excluir sua conta? Esta ação não pode ser desfeita.',
+          style: TextStyle(
+            color: AppColors.textLight,
+            fontSize: 16,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text(
+              'Cancelar',
+              style: TextStyle(
+                color: AppColors.textLight,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final navigator = Navigator.of(dialogContext);
+              final mainNavigator = Navigator.of(context);
+              final scaffoldMessenger = ScaffoldMessenger.of(context);
+              navigator.pop(); // Fecha o dialog de confirmação
+
+              // Mostra loading
+              showDialog(
+                context: context,
+                barrierDismissible: false,
+                builder: (loadingContext) => Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(
+                          color: AppColors.primary,
+                        ),
+                        SizedBox(height: 16),
+                        Text(
+                          'Excluindo conta...',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+
+              try {
+                final authService = AuthService();
+                await authService.init();
+                if (context.mounted) {
+                  await authService.deleteAccount(mainNavigator);
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  mainNavigator.pop(); // Fecha o loading
+                  scaffoldMessenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Erro ao excluir conta. Tente novamente.'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              }
+            },
+            child: const Text(
+              'Excluir',
+              style: TextStyle(
+                color: AppColors.error,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
