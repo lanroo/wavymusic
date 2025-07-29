@@ -950,83 +950,280 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   }
 
   void _showOptionsMenu(BuildContext context, MapUser user) {
+    final service = _getStreamingService(user.currentTrack.streamingService);
+    final isFollowing = _userService.isFollowing(user.id);
+
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
-      builder: (context) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      isScrollControlled: true,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Handle bar
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            width: 32,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.textLight.withAlpha((0.2 * 255).round()),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          // User info
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Row(
+              children: [
+                // Profile image
+                Stack(
+                  children: [
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundImage: NetworkImage(user.profileImage ?? 'https://via.placeholder.com/48'),
+                    ),
+                    if (_isVerified(user))
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            shape: BoxShape.circle,
+                          ),
+                          padding: const EdgeInsets.all(2),
+                          child: const Icon(
+                            Icons.verified,
+                            color: AppColors.primary,
+                            size: 16,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 12),
+                // User info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            user.username,
+                            style: const TextStyle(
+                              color: AppColors.text,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (_isVerified(user))
+                            const Padding(
+                              padding: EdgeInsets.only(left: 4),
+                              child: Icon(
+                                Icons.verified,
+                                color: AppColors.primary,
+                                size: 16,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '@${user.username.toLowerCase()}',
+                        style: TextStyle(
+                          color: AppColors.textLight,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Current track
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.cardColor,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: AppColors.primary.withAlpha((0.1 * 255).round()),
+                width: 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                // Album art
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Image.network(
+                    user.currentTrack.albumArt ?? 'https://via.placeholder.com/40',
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                // Track info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user.currentTrack.title,
+                        style: const TextStyle(
+                          color: AppColors.text,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        user.currentTrack.artist,
+                        style: TextStyle(
+                          color: AppColors.textLight,
+                          fontSize: 12,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                // Streaming service icon
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: service.color.withAlpha((0.1 * 255).round()),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    service.icon,
+                    color: service.color,
+                    size: 18,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Actions
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                // Follow
+                _buildMenuButton(
+                  icon: isFollowing ? Icons.person_remove_outlined : Icons.person_add_outlined,
+                  iconColor: isFollowing ? AppColors.primary : AppColors.text,
+                  label: isFollowing ? 'Unfollow' : 'Follow',
+                  onTap: () {
+                    setState(() {
+                      _userService.toggleFollow(user.id);
+                    });
+                    Navigator.pop(context);
+                  },
+                ),
+                // Open in streaming service
+                _buildMenuButton(
+                  icon: service.icon,
+                  iconColor: service.color,
+                  label: 'Open in ${service.name}',
+                  onTap: () {
+                    Navigator.pop(context);
+                    _openInStreamingService(user.currentTrack);
+                  },
+                ),
+                // Add to Playlist
+                _buildMenuButton(
+                  icon: Icons.playlist_add,
+                  iconColor: AppColors.text,
+                  label: 'Add to Playlist',
+                  onTap: () {
+                    Navigator.pop(context);
+                    _userService.showPlaylistSelector(context, user);
+                  },
+                ),
+                // Share
+                _buildMenuButton(
+                  icon: Icons.share_outlined,
+                  iconColor: AppColors.text,
+                  label: 'Share',
+                  onTap: () {
+                    Navigator.pop(context);
+                    _userService.shareTrack(context, user);
+                  },
+                ),
+                const SizedBox(height: 8),
+                const Divider(
+                  color: AppColors.textLight,
+                  height: 1,
+                  indent: 0,
+                  endIndent: 0,
+                ),
+                const SizedBox(height: 8),
+                // Report
+                _buildMenuButton(
+                  icon: Icons.block,
+                  iconColor: Color(0xFFFF3B30),
+                  label: 'Report',
+                  onTap: () {
+                    Navigator.pop(context);
+                    _userService.showReportDialog(context, user);
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 32),
+        ],
+      ),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(16),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMenuButton({
+    required IconData icon,
+    required Color iconColor,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
           children: [
-            ListTile(
-              leading: Icon(
-                _userService.isFollowing(user.id)
-                    ? Icons.person_remove_outlined
-                    : Icons.person_add_outlined,
-                color: AppColors.text,
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: iconColor.withAlpha((0.1 * 255).round()),
+                borderRadius: BorderRadius.circular(16),
               ),
-              title: Text(
-                _userService.isFollowing(user.id) ? 'Unfollow' : 'Follow',
-                style: const TextStyle(color: AppColors.text),
+              child: Icon(
+                icon,
+                color: iconColor,
+                size: 18,
               ),
-              onTap: () {
-                setState(() {
-                  _userService.toggleFollow(user.id);
-                });
-                Navigator.pop(context);
-              },
             ),
-            ListTile(
-              leading: Icon(
-                _getStreamingService(user.currentTrack.streamingService).icon,
-                color: _getStreamingService(user.currentTrack.streamingService).color,
+            const SizedBox(width: 12),
+            Text(
+              label,
+              style: TextStyle(
+                color: label == 'Report' ? const Color(0xFFFF3B30) : AppColors.text,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
               ),
-              title: Text(
-                'Open in ${user.currentTrack.streamingService}',
-                style: const TextStyle(color: AppColors.text),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                _openInStreamingService(user.currentTrack);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.playlist_add, color: AppColors.text),
-              title: const Text(
-                'Add to Playlist',
-                style: TextStyle(color: AppColors.text),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                _userService.showPlaylistSelector(context, user);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.share_outlined, color: AppColors.text),
-              title: const Text(
-                'Share',
-                style: TextStyle(color: AppColors.text),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                _userService.shareTrack(context, user);
-              },
-            ),
-            const Divider(
-              color: AppColors.textLight,
-              indent: 16,
-              endIndent: 16,
-            ),
-            ListTile(
-              leading: const Icon(Icons.block, color: AppColors.error),
-              title: const Text(
-                'Report',
-                style: TextStyle(color: AppColors.error),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                _userService.showReportDialog(context, user);
-              },
             ),
           ],
         ),
