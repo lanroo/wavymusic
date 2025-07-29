@@ -4,6 +4,7 @@ import '../../models/event_post.dart';
 import '../../models/global_event.dart';
 import '../../theme/colors.dart';
 import '../../services/post_service.dart';
+import '../../components/buttons/filter_button.dart';
 import 'dart:io';
 
 class CreatePostScreen extends StatefulWidget {
@@ -677,57 +678,74 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   Widget _buildTypeChip(PostType type) {
     final isSelected = type == _selectedType;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
-        selected: isSelected,
-        onSelected: (selected) {
-          setState(() => _selectedType = type);
-        },
-        backgroundColor: Colors.white.withAlpha(13),
-        selectedColor: AppColors.primary.withAlpha(51),
-        checkmarkColor: AppColors.primary,
-        side: BorderSide(
-          color: isSelected ? AppColors.primary : Colors.white.withAlpha(26),
-        ),
-        label: Text(
-          _getPostTypeLabel(type),
-          style: TextStyle(
-            color: isSelected ? AppColors.primary : Colors.white,
-          ),
-        ),
-      ),
+    final color = _getTypeColor(type);
+    final icon = _getTypeIcon(type);
+    
+    return FilterButton(
+      label: _getPostTypeLabel(type),
+      icon: icon,
+      isSelected: isSelected,
+      onTap: () => setState(() => _selectedType = type),
+      activeColor: color,
     );
   }
 
   Widget _buildMoodChip(PostMood mood) {
     final isSelected = mood == _selectedMood;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
-        selected: isSelected,
-        onSelected: (selected) {
-          setState(() => _selectedMood = mood);
-        },
-        backgroundColor: Colors.white.withAlpha(13),
-        selectedColor: mood.moodColor.withAlpha(51),
-        checkmarkColor: mood.moodColor,
-        side: BorderSide(
-          color: isSelected ? mood.moodColor : Colors.white.withAlpha(26),
-        ),
-        avatar: Icon(
-          mood.moodIcon,
-          size: 16,
-          color: isSelected ? mood.moodColor : Colors.white,
-        ),
-        label: Text(
-          _getMoodLabel(mood),
-          style: TextStyle(
-            color: isSelected ? mood.moodColor : Colors.white,
-          ),
-        ),
-      ),
+    
+    return FilterButton(
+      label: _getMoodLabel(mood),
+      icon: mood.moodIcon,
+      isSelected: isSelected,
+      onTap: () => setState(() => _selectedMood = mood),
+      activeColor: mood.moodColor,
     );
+  }
+
+  Color _getTypeColor(PostType type) {
+    switch (type) {
+      case PostType.excitement:
+        return Colors.purple;
+      case PostType.review:
+        return Colors.orange;
+      case PostType.photo:
+        return Colors.blue;
+      case PostType.video:
+        return Colors.red;
+      case PostType.question:
+        return Colors.teal;
+      case PostType.update:
+        return Colors.green;
+      case PostType.memory:
+        return Colors.indigo;
+      case PostType.ticketSale:
+        return Colors.green;
+      case PostType.ticketTransfer:
+        return Colors.blue;
+    }
+  }
+
+  IconData _getTypeIcon(PostType type) {
+    switch (type) {
+      case PostType.excitement:
+        return Icons.celebration;
+      case PostType.review:
+        return Icons.rate_review;
+      case PostType.photo:
+        return Icons.photo_camera;
+      case PostType.video:
+        return Icons.videocam;
+      case PostType.question:
+        return Icons.help;
+      case PostType.update:
+        return Icons.update;
+      case PostType.memory:
+        return Icons.memory;
+      case PostType.ticketSale:
+        return Icons.local_activity;
+      case PostType.ticketTransfer:
+        return Icons.swap_horiz;
+    }
   }
 
   Widget _buildImagePicker() {
