@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../theme/colors.dart';
-import '../../components/app_bar/wavy_app_bar.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -9,86 +8,114 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: WavyAppBar(
-        title: 'Perfil',
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+      body: SafeArea(
         child: Column(
           children: [
-            // Foto e informações do perfil
-            Center(
-              child: Stack(
+            // Header com botão de voltar e título
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
                 children: [
-                  Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.primary.withAlpha((0.2 * 255).round()),
-                        width: 3,
-                      ),
-                      image: const DecorationImage(
-                        image: NetworkImage('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150'),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
                     child: Container(
-                      padding: const EdgeInsets.all(8),
+                      width: 40,
+                      height: 40,
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.surface,
-                          width: 2,
-                        ),
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: const Icon(
-                        Icons.edit,
-                        color: Colors.white,
-                        size: 16,
+                        Icons.arrow_back,
+                        color: AppColors.text,
                       ),
                     ),
                   ),
+                  const Expanded(
+                    child: Text(
+                      'Perfil',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 40), // Para manter o título centralizado
                 ],
               ),
             ),
+            // Foto de perfil
+            Stack(
+              children: [
+                Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.primary.withAlpha((0.2 * 255).round()),
+                      width: 2,
+                    ),
+                    image: const DecorationImage(
+                      image: NetworkImage('https://randomuser.me/api/portraits/men/32.jpg'),
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.background,
+                        width: 2,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.edit,
+                      color: AppColors.text,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
+            // Nome e username
             const Text(
               'João Silva',
               style: TextStyle(
+                color: AppColors.text,
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
-                color: AppColors.text,
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
+            const Text(
               '@joaosilva',
               style: TextStyle(
-                fontSize: 16,
                 color: AppColors.textLight,
+                fontSize: 16,
               ),
             ),
             const SizedBox(height: 24),
-            
             // Estatísticas
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                _buildStat('Músicas', '247'),
-                _buildStat('Seguidores', '1.2K'),
-                _buildStat('Seguindo', '891'),
+                _buildStat('247', 'Músicas'),
+                _buildStat('1.2K', 'Seguidores'),
+                _buildStat('891', 'Seguindo'),
               ],
             ),
             const SizedBox(height: 32),
-            
-            // Lista de opções
+            // Opções
             _buildOption(
               icon: Icons.person_outline,
               title: 'Editar Perfil',
@@ -105,7 +132,7 @@ class ProfileScreen extends StatelessWidget {
               onTap: () {},
             ),
             _buildOption(
-              icon: Icons.privacy_tip_outlined,
+              icon: Icons.shield_outlined,
               title: 'Privacidade',
               onTap: () {},
             ),
@@ -117,8 +144,8 @@ class ProfileScreen extends StatelessWidget {
             _buildOption(
               icon: Icons.logout,
               title: 'Sair',
-              onTap: () {},
               isDestructive: true,
+              onTap: () {},
             ),
           ],
         ),
@@ -126,23 +153,22 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStat(String label, String value) {
+  Widget _buildStat(String value, String label) {
     return Column(
       children: [
         Text(
           value,
           style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
             color: AppColors.text,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 4),
         Text(
           label,
-          style: TextStyle(
-            fontSize: 14,
+          style: const TextStyle(
             color: AppColors.textLight,
+            fontSize: 14,
           ),
         ),
       ],
@@ -157,8 +183,8 @@ class ProfileScreen extends StatelessWidget {
   }) {
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
             Icon(
@@ -170,8 +196,9 @@ class ProfileScreen extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                fontSize: 16,
                 color: isDestructive ? AppColors.error : AppColors.text,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const Spacer(),
@@ -179,7 +206,7 @@ class ProfileScreen extends StatelessWidget {
               const Icon(
                 Icons.chevron_right,
                 color: AppColors.textLight,
-                size: 20,
+                size: 24,
               ),
           ],
         ),
