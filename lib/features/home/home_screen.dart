@@ -117,6 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
             markerId: MarkerId(user.id),
             position: user.location,
             onTap: () => _onMarkerTapped(user.id),
+            icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRose),
           ),
         );
       }
@@ -145,49 +146,47 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: [
-          GoogleMap(
-            initialCameraPosition: CameraPosition(
-              target: _currentLocation,
-              zoom: 15,
-            ),
-            onMapCreated: _onMapCreated,
-            markers: _markers,
-            myLocationEnabled: true,
-            myLocationButtonEnabled: false,
-            zoomControlsEnabled: false,
-            mapToolbarEnabled: false,
+    return Stack(
+      children: [
+        GoogleMap(
+          initialCameraPosition: CameraPosition(
+            target: _currentLocation,
+            zoom: 15,
           ),
-          // Balões de música
-          ..._users.map((user) {
-            if (_selectedUserId == user.id) {
-              return Positioned(
-                bottom: 100,
-                left: 20,
-                right: 20,
-                child: MusicBubble(
-                  user: user,
-                  isExpanded: true,
-                  onTap: () => _onMarkerTapped(user.id),
-                ),
-              );
-            }
-            return const SizedBox.shrink();
-          }),
-          // Botão de localização
-          Positioned(
-            right: 16,
-            bottom: 16,
-            child: FloatingActionButton(
-              onPressed: _animateToCurrentLocation,
-              backgroundColor: AppColors.primary,
-              child: const Icon(Icons.my_location, color: Colors.white),
-            ),
+          onMapCreated: _onMapCreated,
+          markers: _markers,
+          myLocationEnabled: true,
+          myLocationButtonEnabled: false,
+          zoomControlsEnabled: false,
+          mapToolbarEnabled: false,
+        ),
+        // Balões de música
+        ..._users.map((user) {
+          if (_selectedUserId == user.id) {
+            return Positioned(
+              bottom: 100,
+              left: 20,
+              right: 20,
+              child: MusicBubble(
+                user: user,
+                isExpanded: true,
+                onTap: () => _onMarkerTapped(user.id),
+              ),
+            );
+          }
+          return const SizedBox.shrink();
+        }),
+        // Botão de localização
+        Positioned(
+          right: 16,
+          bottom: 16,
+          child: FloatingActionButton(
+            onPressed: _animateToCurrentLocation,
+            backgroundColor: AppColors.primary,
+            child: const Icon(Icons.my_location, color: Colors.white),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 } 

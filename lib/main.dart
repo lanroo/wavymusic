@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'theme/app_theme.dart';
-import 'features/auth/onboarding_screen.dart';
-// import 'core/services/di.dart'; // Descomente quando configurar DI
+import 'features/home/home_screen.dart';
+import 'components/navigation/wavy_bottom_nav_bar.dart';
 
 void main() {
-  // configureDependencies(); // Descomente quando configurar DI
   runApp(const WavyApp());
 }
 
@@ -18,8 +17,42 @@ class WavyApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
-      home: const OnboardingScreen(),
+      home: const MainScreen(),
       debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+class MainScreen extends StatefulWidget {
+  const MainScreen({super.key});
+
+  @override
+  State<MainScreen> createState() => _MainScreenState();
+}
+
+class _MainScreenState extends State<MainScreen> {
+  int _currentIndex = 0;
+
+  final List<Widget> _screens = [
+    const HomeScreen(),
+    const Scaffold(body: Center(child: Text('Mapa'))),
+    const Scaffold(body: Center(child: Text('Vibe'))),
+    const Scaffold(body: Center(child: Text('Música'))),
+    const Scaffold(body: Center(child: Text('Perfil'))),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: _screens[_currentIndex],
+      bottomNavigationBar: WavyBottomNavBar(
+        currentIndex: _currentIndex,
+        onTap: (index) {
+          setState(() {
+            _currentIndex = index;
+          });
+        },
+      ),
     );
   }
 }
