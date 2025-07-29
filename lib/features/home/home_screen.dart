@@ -13,10 +13,12 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   final MapController _mapController = MapController();
   String? _selectedUserId;
   String? _errorMessage;
+  late AnimationController _pulseController;
+  late Animation<double> _pulseAnimation;
   
   // Localização inicial (será atualizada com a localização real do usuário)
   static const LatLng _defaultLocation = LatLng(-23.5505, -46.6333); // São Paulo
@@ -63,7 +65,28 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     debugPrint('HomeScreen - initState');
+    
+    // Inicializar animação pulsante
+    _pulseController = AnimationController(
+      duration: const Duration(seconds: 2),
+      vsync: this,
+    );
+    _pulseAnimation = Tween<double>(
+      begin: 1.0,
+      end: 1.3,
+    ).animate(CurvedAnimation(
+      parent: _pulseController,
+      curve: Curves.easeInOut,
+    ));
+    _pulseController.repeat(reverse: true);
+    
     _requestLocationPermission();
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
   }
 
   Future<void> _requestLocationPermission() async {
@@ -150,64 +173,171 @@ class _HomeScreenState extends State<HomeScreen> {
               initialZoom: 15.0,
               maxZoom: 18.0,
               minZoom: 5.0,
+              // Habilitar interações de zoom e pan
+              interactionOptions: const InteractionOptions(
+                flags: InteractiveFlag.all,
+              ),
             ),
             children: [
-              // Camada de tiles do OpenStreetMap
+              // Camada de tiles do OpenStreetMap com estilo personalizado
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.example.wavy',
+                tileBuilder: (context, widget, tile) {
+                  return ColorFiltered(
+                    colorFilter: const ColorFilter.matrix([
+                      // Rosa suave com contraste
+                      0.9, 0.1, 0.3, 0, 50,   // Red
+                      0.1, 0.8, 0.2, 0, 30,   // Green  
+                      0.2, 0.1, 0.9, 0, 50,   // Blue
+                      0,   0,   0,   1, 0,    // Alpha
+                    ]),
+                    child: widget,
+                  );
+                },
+              ),
+              
+              // Overlay rosa translúcido para suavizar
+              Container(
+                color: AppColors.primary.withAlpha(20),
               ),
               
               // Marcadores dos usuários
               MarkerLayer(
                 markers: [
-                  // Marcador da localização atual
+                  // Marcador da localização atual - mais bonito
                   Marker(
                     point: _currentLocation,
                     child: Container(
+                      width: 50,
+                      height: 50,
                       decoration: BoxDecoration(
-                        color: Colors.blue,
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.blue.shade400,
+                            Colors.blue.shade600,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
+                        border: Border.all(color: Colors.white, width: 4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.blue.withAlpha(100),
+                            blurRadius: 15,
+                            spreadRadius: 3,
+                          ),
+                        ],
                       ),
                       child: const Icon(
                         Icons.my_location,
                         color: Colors.white,
-                        size: 20,
+                        size: 24,
                       ),
                     ),
                   ),
                   
-                  // Marcadores dos usuários
+                  // Marcadores dos usuários - muito mais bonitos
                   ..._users.map((user) => Marker(
                     point: user.location,
-                    child: GestureDetector(
-                      onTap: () => _onMarkerTapped(user.id),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withAlpha((0.2 * 255).round()),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
+                    child: AnimatedBuilder(
+                      animation: _pulseAnimation,
+                      builder: (context, child) {
+                        return Transform.scale(
+                          scale: _pulseAnimation.value,
+                          child: GestureDetector(
+                            onTap: () => _onMarkerTapped(user.id),
+                            child: Container(
+                              width: 60,
+                              height: 60,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    AppColors.primary,
+                                    AppColors.secondary,
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 4),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primary.withAlpha(150),
+                                    blurRadius: 20 * _pulseAnimation.value,
+                                    spreadRadius: 5 * _pulseAnimation.value,
+                                  ),
+                                  BoxShadow(
+                                    color: Colors.white.withAlpha(100),
+                                    blurRadius: 10,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  // Efeito pulsante
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withAlpha(50),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  // Ícone principal
+                                  const Icon(
+                                    Icons.music_note,
+                                    color: Colors.white,
+                                    size: 28,
+                                  ),
+                                  // Indicador de atividade
+                                  Positioned(
+                                    top: 8,
+                                    right: 8,
+                                    child: Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: Colors.greenAccent,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 2),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.music_note,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
+                          ),
+                        );
+                      },
                     ),
                   )),
                 ],
               ),
+              
+              // Efeitos visuais adicionais
+              if (_selectedUserId != null)
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _users.firstWhere((u) => u.id == _selectedUserId).location,
+                      child: Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.primary.withAlpha(150),
+                            width: 3,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
           
