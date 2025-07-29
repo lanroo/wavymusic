@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import '../../components/app_bar/wavy_app_bar_button.dart';
+import '../../components/music_visualizer.dart';
 import '../../models/map_user.dart';
 import '../../services/user_service.dart';
 import '../../theme/colors.dart';
@@ -15,11 +16,39 @@ class FeedScreen extends StatefulWidget {
   State<FeedScreen> createState() => _FeedScreenState();
 }
 
-class _FeedScreenState extends State<FeedScreen> {
+class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateMixin {
   final _userService = UserService();
   String _selectedGenre = 'Pop';
   String _selectedFilter = 'Recent';
   final List<String> _filters = ['Recent', 'Popular', 'Following'];
+  late final AnimationController _albumArtController;
+  late final Animation<double> _albumArtAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupAnimations();
+  }
+
+  void _setupAnimations() {
+    _albumArtController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 20),
+    );
+
+    _albumArtAnimation = Tween<double>(
+      begin: 0,
+      end: 2 * 3.14159, // 360 graus em radianos
+    ).animate(_albumArtController);
+
+    _albumArtController.repeat();
+  }
+
+  @override
+  void dispose() {
+    _albumArtController.dispose();
+    super.dispose();
+  }
 
   final List<MapUser> _users = [
     MapUser(
@@ -472,15 +501,29 @@ class _FeedScreenState extends State<FeedScreen> {
               ],
             ),
           ),
-          // Capa do álbum
+          // Capa do álbum com animação
           if (user.currentTrack.albumArt != null)
-            Container(
-              width: double.infinity,
-              height: 300,
-              decoration: BoxDecoration(
-                image: DecorationImage(
-                  image: NetworkImage(user.currentTrack.albumArt!),
-                  fit: BoxFit.cover,
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: AnimatedBuilder(
+                  animation: _albumArtAnimation,
+                  builder: (context, child) {
+                    return Transform.rotate(
+                      angle: _albumArtAnimation.value,
+                      child: Container(
+                        width: 250,
+                        height: 250,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          image: DecorationImage(
+                            image: NetworkImage(user.currentTrack.albumArt!),
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -523,12 +566,10 @@ class _FeedScreenState extends State<FeedScreen> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.graphic_eq,
-                            color: AppColors.primary,
-                            size: 12,
+                          MusicVisualizer(
+                            energy: user.currentTrack.stats.energy,
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 8),
                           Text(
                             user.currentTrack.stats.energy,
                             style: const TextStyle(
@@ -559,6 +600,51 @@ class _FeedScreenState extends State<FeedScreen> {
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                   ),
+                ),
+                const SizedBox(height: 16),
+                // Barra de progresso
+                Stack(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    FractionallySizedBox(
+                      widthFactor: 0.7, // Simulando progresso
+                      child: Container(
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                // Duração
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      _formatDuration(Duration(minutes: 2, seconds: 30)), // Simulando tempo atual
+                      style: const TextStyle(
+                        color: AppColors.textLight,
+                        fontSize: 12,
+                      ),
+                    ),
+                    Text(
+                      _formatDuration(user.currentTrack.stats.duration),
+                      style: const TextStyle(
+                        color: AppColors.textLight,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -636,5 +722,12 @@ class _FeedScreenState extends State<FeedScreen> {
     } else {
       return '${difference.inDays}d ago';
     }
+  }
+
+  String _formatDuration(Duration duration) {
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    String minutes = twoDigits(duration.inMinutes.remainder(60));
+    String seconds = twoDigits(duration.inSeconds.remainder(60));
+    return '$minutes:$seconds';
   }
 } 
