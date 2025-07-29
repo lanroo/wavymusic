@@ -2,11 +2,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../models/global_event.dart';
-import '../../models/music_event.dart';
-
 import '../../widgets/true_3d_globe.dart';  // Voltando para o True3DGlobe
 import '../../theme/colors.dart';
 import 'package:url_launcher/url_launcher.dart'; // Added for launching maps
+import '../events/event_details_screen.dart'; // Added for event details screen
 
 class GlobeScreen extends StatefulWidget {
   const GlobeScreen({super.key});
@@ -520,9 +519,17 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close),
-                          label: const Text('Fechar'),
+                          onPressed: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => EventDetailsScreen(event: event),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.visibility),
+                          label: const Text('Ver Sobre'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _getEventColor(event),
                             foregroundColor: Colors.white,

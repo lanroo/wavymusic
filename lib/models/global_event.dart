@@ -1,4 +1,79 @@
-import 'music_event.dart';
+import 'package:flutter/material.dart';
+
+enum EventType {
+  concert,
+  festival,
+  clubNight,
+  openMic,
+  listeningParty,
+  releaseParty,
+  acoustic,
+  djSet,
+  karaoke,
+  battle,
+  workshop,
+  meetup,
+}
+
+extension EventTypeExtension on EventType {
+  String get displayName {
+    switch (this) {
+      case EventType.concert:
+        return 'Show';
+      case EventType.festival:
+        return 'Festival';
+      case EventType.clubNight:
+        return 'Club Night';
+      case EventType.openMic:
+        return 'Open Mic';
+      case EventType.listeningParty:
+        return 'Listening Party';
+      case EventType.releaseParty:
+        return 'Release Party';
+      case EventType.acoustic:
+        return 'Acústico';
+      case EventType.djSet:
+        return 'DJ Set';
+      case EventType.karaoke:
+        return 'Karaokê';
+      case EventType.battle:
+        return 'Batalha';
+      case EventType.workshop:
+        return 'Workshop';
+      case EventType.meetup:
+        return 'Meetup';
+    }
+  }
+
+  IconData get iconData {
+    switch (this) {
+      case EventType.concert:
+        return Icons.music_note;
+      case EventType.festival:
+        return Icons.festival;
+      case EventType.clubNight:
+        return Icons.nightlife;
+      case EventType.openMic:
+        return Icons.mic;
+      case EventType.listeningParty:
+        return Icons.headphones;
+      case EventType.releaseParty:
+        return Icons.album;
+      case EventType.acoustic:
+        return Icons.music_note;
+      case EventType.djSet:
+        return Icons.album;
+      case EventType.karaoke:
+        return Icons.mic;
+      case EventType.battle:
+        return Icons.flash_on;
+      case EventType.workshop:
+        return Icons.school;
+      case EventType.meetup:
+        return Icons.groups;
+    }
+  }
+}
 
 class GlobalEvent {
   final String id;
