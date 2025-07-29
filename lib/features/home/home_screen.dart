@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
-import '../../components/cards/music_bubble.dart';
 import '../../models/map_user.dart';
 import '../../theme/colors.dart';
 
@@ -23,45 +22,93 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   static const LatLng _defaultLocation = LatLng(-23.5505, -46.6333); 
   LatLng _currentLocation = _defaultLocation;
 
-  final List<MapUser> _users = [
+  final List<MapUser> _nearbyUsers = [
     MapUser(
       id: '1',
       name: 'Maria',
+      username: '@mariamusic',
       profileImage: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
       location: LatLng(-23.5505, -46.6333),
       currentTrack: CurrentTrack(
         title: 'Envolver',
         artist: 'Anitta',
-        streamingService: 'Spotify',
         albumArt: 'https://i.scdn.co/image/ab67616d0000b273d86e3d01f44419fc41451416',
+        streamingService: 'Spotify',
+        stats: TrackStats(
+          listenerCount: 1243,
+          likeCount: 856,
+          genres: ['Pop', 'Latin Pop'],
+          duration: const Duration(minutes: 3, seconds: 14),
+          energy: 'High',
+        ),
+        startedPlaying: DateTime.now().subtract(const Duration(minutes: 2)),
       ),
       mood: 'Animada 💃',
+      stats: UserStats(
+        followers: 1234,
+        following: 891,
+        totalPlays: 15678,
+        topGenres: ['Pop', 'Latin', 'Dance'],
+        currentStreak: '5 days',
+      ),
     ),
     MapUser(
       id: '2',
       name: 'João',
+      username: '@joaovibes',
       profileImage: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
       location: LatLng(-23.5515, -46.6343),
       currentTrack: CurrentTrack(
         title: 'Chico',
         artist: 'Luísa Sonza',
-        streamingService: 'Apple Music',
         albumArt: 'https://i.scdn.co/image/ab67616d0000b273c0c5617f2f4b0d9c88c3c66c',
+        streamingService: 'Apple Music',
+        stats: TrackStats(
+          listenerCount: 987,
+          likeCount: 654,
+          genres: ['Pop', 'MPB'],
+          duration: const Duration(minutes: 2, seconds: 58),
+          energy: 'Medium',
+        ),
+        startedPlaying: DateTime.now().subtract(const Duration(minutes: 5)),
       ),
       mood: 'Apaixonado ❤️',
+      stats: UserStats(
+        followers: 2345,
+        following: 1123,
+        totalPlays: 23456,
+        topGenres: ['MPB', 'Pop', 'Rock'],
+        currentStreak: '3 days',
+      ),
     ),
     MapUser(
       id: '3',
       name: 'Ana',
+      username: '@anagroove',
       profileImage: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150',
       location: LatLng(-23.5495, -46.6323),
       currentTrack: CurrentTrack(
         title: 'Mil Veces',
         artist: 'Lagum',
-        streamingService: 'Spotify',
         albumArt: 'https://i.scdn.co/image/ab67616d0000b273c0d048d8f4a72b0e986d4832',
+        streamingService: 'Spotify',
+        stats: TrackStats(
+          listenerCount: 765,
+          likeCount: 432,
+          genres: ['Indie', 'Rock'],
+          duration: const Duration(minutes: 3, seconds: 45),
+          energy: 'Chill',
+        ),
+        startedPlaying: DateTime.now().subtract(const Duration(minutes: 8)),
       ),
       mood: 'Relaxada 😌',
+      stats: UserStats(
+        followers: 3456,
+        following: 2345,
+        totalPlays: 34567,
+        topGenres: ['Indie', 'Alternative', 'Rock'],
+        currentStreak: '7 days',
+      ),
     ),
   ];
 
@@ -157,10 +204,227 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   void _onMarkerTapped(String userId) {
-    debugPrint('HomeScreen - Marcador tocado: $userId');
     setState(() {
-      _selectedUserId = _selectedUserId == userId ? null : userId;
+      _selectedUserId = userId;
+      final selectedUser = _nearbyUsers.firstWhere((u) => u.id == userId);
+      _mapController.move(selectedUser.location, 15);
     });
+  }
+
+  void _closeUserBubble() {
+    setState(() {
+      _selectedUserId = null;
+    });
+  }
+
+  Widget _buildMusicBubble(MapUser user) {
+    return Container(
+      width: 300,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Cabeçalho com foto e nome
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundImage: NetworkImage(user.profileImage!),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user.name,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      user.username,
+                      style: const TextStyle(
+                        color: AppColors.textLight,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, color: AppColors.textLight),
+                onPressed: _closeUserBubble,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Capa do álbum
+          if (user.currentTrack.albumArt != null)
+            Container(
+              width: double.infinity,
+              height: 150,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                image: DecorationImage(
+                  image: NetworkImage(user.currentTrack.albumArt!),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          const SizedBox(height: 16),
+          // Informações da música
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: _getStreamingColor(user.currentTrack.streamingService)
+                      .withAlpha((0.1 * 255).round()),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  user.currentTrack.streamingService,
+                  style: TextStyle(
+                    color: _getStreamingColor(user.currentTrack.streamingService),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.graphic_eq,
+                      color: AppColors.primary,
+                      size: 12,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      user.currentTrack.stats.energy,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            user.currentTrack.title,
+            style: const TextStyle(
+              color: AppColors.text,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
+            ),
+          ),
+          Text(
+            user.currentTrack.artist,
+            style: const TextStyle(
+              color: AppColors.textLight,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Estatísticas
+          Row(
+            children: [
+              _buildStatButton(
+                Icons.favorite_border,
+                user.currentTrack.stats.likeCount.toString(),
+              ),
+              const SizedBox(width: 24),
+              _buildStatButton(
+                Icons.headphones,
+                user.currentTrack.stats.listenerCount.toString(),
+              ),
+              const SizedBox(width: 24),
+              _buildStatButton(
+                Icons.share,
+                'Share',
+              ),
+              const Spacer(),
+              Text(
+                _getTimeAgo(user.currentTrack.startedPlaying),
+                style: const TextStyle(
+                  color: AppColors.textLight,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatButton(IconData icon, String label) {
+    return Row(
+      children: [
+        Icon(icon, color: AppColors.textLight, size: 20),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.textLight,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Color _getStreamingColor(String service) {
+    switch (service.toLowerCase()) {
+      case 'spotify':
+        return AppColors.spotify;
+      case 'apple music':
+        return AppColors.appleMusic;
+      case 'youtube':
+        return AppColors.youtube;
+      default:
+        return AppColors.primary;
+    }
+  }
+
+  String _getTimeAgo(DateTime dateTime) {
+    final difference = DateTime.now().difference(dateTime);
+    if (difference.inMinutes < 1) {
+      return 'Just now';
+    } else if (difference.inMinutes < 60) {
+      return '${difference.inMinutes}m ago';
+    } else if (difference.inHours < 24) {
+      return '${difference.inHours}h ago';
+    } else {
+      return '${difference.inDays}d ago';
+    }
   }
 
   @override
@@ -235,7 +499,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   ),
                   
                   // Marcadores dos usuários - muito mais bonitos
-                  ..._users.map((user) => Marker(
+                  ..._nearbyUsers.map((user) => Marker(
                     point: user.location,
                     child: AnimatedBuilder(
                       animation: _pulseAnimation,
@@ -358,7 +622,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 MarkerLayer(
                   markers: [
                     Marker(
-                      point: _users.firstWhere((u) => u.id == _selectedUserId).location,
+                      point: _nearbyUsers.firstWhere((u) => u.id == _selectedUserId).location,
                       child: Container(
                         width: 100,
                         height: 100,
@@ -396,22 +660,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
             ),
           
-          // Balões de música
-          ..._users.map((user) {
-            if (_selectedUserId == user.id) {
-              return Positioned(
-                bottom: 100,
-                left: 20,
-                right: 20,
-                child: MusicBubble(
-                  user: user,
-                  isExpanded: true,
-                  onTap: () => _onMarkerTapped(user.id),
-                ),
-              );
-            }
-            return const SizedBox.shrink();
-          }),
+            // Balões de música
+            ..._nearbyUsers.map((user) {
+              if (_selectedUserId == user.id) {
+                return Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 16,
+                  child: _buildMusicBubble(user),
+                );
+              }
+              return const SizedBox.shrink();
+            }),
           
           // Botão de localização
           Positioned(

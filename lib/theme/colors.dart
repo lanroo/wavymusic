@@ -2,24 +2,34 @@ import 'package:flutter/material.dart';
 
 class AppColors {
   // Cores principais
-  static const primary = Color(0xFFFF4B7B);     // Rosa mais suave
-  static const secondary = Color(0xFFFF97B7);   // Rosa claro
-  static const background = Color(0xFFFAFAFA);  // Quase branco
-  static const surface = Color(0xFFFFFFFF);     // Branco puro
-  static const text = Color(0xFF2C2C2C);        // Quase preto
-  static const textLight = Color(0xFF757575);   // Cinza texto
+  static const primary = Color(0xFF1DB954);    // Verde Spotify
+  static const secondary = Color(0xFF1ED760);  // Verde claro
+  static const background = Color(0xFF121212); // Preto Spotify
+  static const surface = Color(0xFF282828);    // Cinza escuro
+  static const cardColor = Color(0xFF181818);  // Cinza mais escuro
   
-  // Gradientes sutis
-  static const gradientLight = [
-    Color(0xFFFF4B7B),
-    Color(0xFFFF97B7),
+  // Texto
+  static const text = Color(0xFFFFFFFF);       // Branco
+  static const textLight = Color(0xFFB3B3B3);  // Cinza claro
+  static const textMuted = Color(0xFF727272);  // Cinza mais escuro
+  
+  // Gradientes
+  static const gradientDark = [
+    Color(0xFF121212),
+    Color(0xFF181818),
   ];
   
-  // Cores de status
-  static const success = Color(0xFF4CAF50);     // Verde suave
-  static const error = Color(0xFFE57373);       // Vermelho suave
+  // Status
+  static const success = Color(0xFF1DB954);    // Verde
+  static const error = Color(0xFFE91429);      // Vermelho Spotify
+  static const warning = Color(0xFFFFCE00);    // Amarelo
   
-  // Cores de overlay
-  static const overlay = Color(0x1AFF4B7B);     // Rosa 10%
-  static const overlayStrong = Color(0x33FF4B7B); // Rosa 20%
+  // Overlay
+  static const overlay = Color(0x1AFFFFFF);    // Branco 10%
+  static const overlayStrong = Color(0x33FFFFFF); // Branco 20%
+  
+  // Plataformas
+  static const spotify = Color(0xFF1DB954);    // Verde Spotify
+  static const appleMusic = Color(0xFFFA466E); // Rosa Apple Music
+  static const youtube = Color(0xFFFF0000);    // Vermelho YouTube
 } 

@@ -16,129 +16,144 @@ class MusicBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        // Informações do usuário
-        Row(
-          children: [
-            // Foto de perfil
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                image: user.profileImage != null
-                    ? DecorationImage(
-                        image: NetworkImage(user.profileImage!),
-                        fit: BoxFit.cover,
-                      )
-                    : null,
-              ),
-            ),
-            const SizedBox(width: 12),
-            // Nome e música
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    user.name,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.text,
-                    ),
-                  ),
-                  Text(
-                    user.currentTrack.title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textLight,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Serviço de streaming
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withAlpha((0.1 * 255).round()),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                user.currentTrack.streamingService,
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardColor,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Informações do usuário
+          Row(
+            children: [
+              // Foto de perfil
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  image: user.profileImage != null
+                      ? DecorationImage(
+                          image: NetworkImage(user.profileImage!),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        // Capa do álbum (placeholder)
-        Container(
-          width: double.infinity,
-          height: 200,
-          decoration: BoxDecoration(
-            color: AppColors.primary.withAlpha((0.05 * 255).round()),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Center(
-            child: Icon(
-              Icons.music_note,
-              color: AppColors.primary,
-              size: 48,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        // Artista e mood
-        Row(
-          children: [
-            // Artista
-            Text(
-              user.currentTrack.artist,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: AppColors.text,
-              ),
-            ),
-            const SizedBox(width: 12),
-            // Mood
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withAlpha((0.1 * 255).round()),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                user.mood,
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+              const SizedBox(width: 12),
+              // Nome e música
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user.name,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    Text(
+                      user.currentTrack.title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.text,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
+              // Serviço de streaming
+              _buildStreamingTag(user.currentTrack.streamingService),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Artista e mood
+          Row(
+            children: [
+              // Artista
+              Text(
+                user.currentTrack.artist,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                  color: AppColors.textLight,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 4,
+                height: 4,
+                decoration: const BoxDecoration(
+                  color: AppColors.textLight,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Mood
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  user.mood,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStreamingTag(String service) {
+    Color color;
+    switch (service.toLowerCase()) {
+      case 'spotify':
+        color = AppColors.spotify;
+        break;
+      case 'apple music':
+        color = AppColors.appleMusic;
+        break;
+      case 'youtube':
+        color = AppColors.youtube;
+        break;
+      default:
+        color = AppColors.primary;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: color.withAlpha((0.1 * 255).round()),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        service,
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
         ),
-        const SizedBox(height: 24),
-        // Divisor
-        Container(
-          height: 1,
-          color: AppColors.primary.withAlpha((0.05 * 255).round()),
-        ),
-      ],
+      ),
     );
   }
 } 

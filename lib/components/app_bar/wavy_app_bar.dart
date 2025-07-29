@@ -22,11 +22,12 @@ class WavyAppBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => Size.fromHeight(height + (showDivider ? 1 : 0));
+  Size get preferredSize => Size.fromHeight(height);
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      height: height,
       decoration: BoxDecoration(
         color: backgroundColor ?? AppColors.background,
       ),
@@ -36,7 +37,7 @@ class WavyAppBar extends StatelessWidget implements PreferredSizeWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: height,
+              height: height - (showDivider ? 1 : 0),
               child: Row(
                 children: [
                   // Leading (geralmente foto de perfil)
@@ -49,7 +50,7 @@ class WavyAppBar extends StatelessWidget implements PreferredSizeWidget {
                     )
                   else if (Navigator.of(context).canPop())
                     _buildBackButton(context),
-                  
+
                   // Título e subtítulo
                   Expanded(
                     child: Column(
@@ -59,12 +60,12 @@ class WavyAppBar extends StatelessWidget implements PreferredSizeWidget {
                           title,
                           style: const TextStyle(
                             color: AppColors.text,
-                            fontSize: 24,
+                            fontSize: 20,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         if (subtitle != null) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Text(
                             subtitle!,
                             style: TextStyle(
@@ -77,7 +78,7 @@ class WavyAppBar extends StatelessWidget implements PreferredSizeWidget {
                       ],
                     ),
                   ),
-                  
+
                   // Actions (botões à direita)
                   if (actions != null)
                     Container(
