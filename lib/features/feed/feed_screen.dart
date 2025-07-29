@@ -473,56 +473,76 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
       context: context,
       backgroundColor: AppColors.surface,
       builder: (context) => Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.only(left: 16, bottom: 16),
-              child: Text(
-                'Filter Feed',
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  const Text(
+                    'Filter Feed',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20),
+                    onPressed: () => Navigator.pop(context),
+                    color: AppColors.textLight,
+                  ),
+                ],
               ),
             ),
-            ..._filterOptions.map((option) => ListTile(
-              leading: Icon(
-                option.icon,
-                color: _currentFilter == option.id
-                    ? AppColors.primary
-                    : AppColors.text,
-              ),
-              title: Text(
-                option.label,
-                style: TextStyle(
-                  color: _currentFilter == option.id
-                      ? AppColors.primary
-                      : AppColors.text,
-                  fontWeight: _currentFilter == option.id
-                      ? FontWeight.w600
-                      : FontWeight.normal,
-                ),
-              ),
-              subtitle: Text(
-                option.description,
-                style: TextStyle(
-                  color: _currentFilter == option.id
-                      ? AppColors.primary.withAlpha((0.7 * 255).round())
-                      : AppColors.textLight,
-                  fontSize: 12,
-                ),
-              ),
-              trailing: _currentFilter == option.id
-                  ? const Icon(Icons.check, color: AppColors.primary)
-                  : null,
+            const SizedBox(height: 8),
+            ..._filterOptions.map((option) => InkWell(
               onTap: () {
                 setState(() => _currentFilter = option.id);
                 Navigator.pop(context);
               },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                color: _currentFilter == option.id
+                    ? AppColors.primary.withAlpha((0.1 * 255).round())
+                    : null,
+                child: Row(
+                  children: [
+                    Icon(
+                      option.icon,
+                      color: _currentFilter == option.id
+                          ? AppColors.primary
+                          : AppColors.text,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        option.label,
+                        style: TextStyle(
+                          color: _currentFilter == option.id
+                              ? AppColors.primary
+                              : AppColors.text,
+                          fontSize: 14,
+                          fontWeight: _currentFilter == option.id
+                              ? FontWeight.w500
+                              : FontWeight.normal,
+                        ),
+                      ),
+                    ),
+                    if (_currentFilter == option.id)
+                      const Icon(
+                        Icons.check,
+                        color: AppColors.primary,
+                        size: 18,
+                      ),
+                  ],
+                ),
+              ),
             )),
           ],
         ),
@@ -867,53 +887,58 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
                   GestureDetector(
                     onTap: () => Navigator.pushNamed(context, '/profile'),
                     child: CircleAvatar(
-                      radius: 20,
+                      radius: 18,
                       backgroundImage: NetworkImage(_userService.currentUser.profileImage!),
                     ),
                   ),
-                  const Spacer(),
-                  // Filtro atual com animação
+                  const SizedBox(width: 12),
+                  // Filtro atual
                   InkWell(
                     onTap: _showFilterSheet,
                     borderRadius: BorderRadius.circular(20),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withAlpha((0.1 * 255).round()),
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.primary.withAlpha((0.2 * 255).round()),
+                          width: 1,
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
                             currentOption.icon,
-                            size: 20,
+                            size: 16,
                             color: AppColors.primary,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           Text(
                             currentOption.label,
                             style: const TextStyle(
                               color: AppColors.primary,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 2),
                           const Icon(
                             Icons.arrow_drop_down,
                             color: AppColors.primary,
+                            size: 16,
                           ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.notifications_outlined),
                     onPressed: () => Navigator.pushNamed(context, '/notifications'),
                     color: AppColors.text,
                   ),
-                  const SizedBox(width: 8),
                   IconButton(
                     icon: const Icon(Icons.settings_outlined),
                     onPressed: () => Navigator.pushNamed(context, '/settings'),
@@ -922,55 +947,6 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
                 ],
               ),
             ),
-
-            // Chips de filtro rápido
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: _filterOptions.map((option) => Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          option.icon,
-                          size: 16,
-                          color: _currentFilter == option.id
-                              ? AppColors.primary
-                              : AppColors.text,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          option.label,
-                          style: TextStyle(
-                            color: _currentFilter == option.id
-                                ? AppColors.primary
-                                : AppColors.text,
-                          ),
-                        ),
-                      ],
-                    ),
-                    selected: _currentFilter == option.id,
-                    onSelected: (selected) {
-                      if (selected) setState(() => _currentFilter = option.id);
-                    },
-                    backgroundColor: AppColors.surface,
-                    selectedColor: AppColors.primary.withAlpha(40),
-                    checkmarkColor: AppColors.primary,
-                    side: BorderSide(
-                      color: _currentFilter == option.id
-                          ? AppColors.primary
-                          : AppColors.textLight,
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                )).toList(),
-              ),
-            ),
-
-            const SizedBox(height: 16),
 
             // Feed
             Expanded(
@@ -981,19 +957,19 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
                       children: [
                         Icon(
                           currentOption.icon,
-                          size: 64,
+                          size: 48,
                           color: AppColors.textLight,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
                         const Text(
                           'Nothing here yet',
                           style: TextStyle(
                             color: AppColors.text,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 4),
                         Text(
                           _getEmptyStateMessage(_currentFilter),
                           style: const TextStyle(
@@ -1006,7 +982,7 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     itemCount: filteredUsers.length,
                     separatorBuilder: (context, index) => const SizedBox(height: 16),
                     itemBuilder: (context, index) {
