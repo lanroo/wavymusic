@@ -12,13 +12,14 @@ class FeedScreen extends StatefulWidget {
   State<FeedScreen> createState() => _FeedScreenState();
 }
 
-class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateMixin {
+class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   final UserService _userService = UserService();
   String _currentFilter = 'Following';
   late final AnimationController _albumArtController;
   late final Animation<double> _albumArtAnimation;
   final LayerLink _filterButtonLayerLink = LayerLink();
   OverlayEntry? _filterOverlay;
+  late final TabController _tabController;
 
   final List<FilterOption> _filterOptions = [
     FilterOption(
@@ -26,18 +27,6 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
       label: 'Following',
       icon: Icons.people_outline,
       description: 'People you follow',
-    ),
-    FilterOption(
-      id: 'Verified',
-      label: 'Verified',
-      icon: Icons.verified_outlined,
-      description: 'Verified artists and creators',
-    ),
-    FilterOption(
-      id: 'Recent',
-      label: 'Recent',
-      icon: Icons.access_time,
-      description: 'Latest updates',
     ),
     FilterOption(
       id: 'Popular',
@@ -441,34 +430,55 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
     ).animate(_albumArtController);
 
     _albumArtController.repeat();
+
+    _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
   void dispose() {
     _filterOverlay?.remove();
     _albumArtController.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
   List<MapUser> get _filteredUsers {
+    // Primeiro filtra apenas usuários que estão ouvindo música agora
+    final activeUsers = _users.where((user) {
+      final songProgress = DateTime.now().difference(user.currentTrack.startedPlaying);
+      return songProgress <= user.currentTrack.stats.duration;
+    }).toList();
+
+    // Primeiro aplica o filtro principal (Following/Popular)
+    List<MapUser> filteredList;
     switch (_currentFilter) {
       case 'Following':
-        return _users.where((user) => _userService.isFollowing(user.id)).toList();
-      case 'Verified':
-        return _users.where((user) => 
+        filteredList = activeUsers.where((user) => _userService.isFollowing(user.id)).toList();
+        break;
+      case 'Popular':
+        filteredList = List.from(activeUsers)
+          ..sort((a, b) => b.currentTrack.stats.listenerCount.compareTo(a.currentTrack.stats.listenerCount));
+        break;
+      default:
+        filteredList = activeUsers;
+    }
+
+    // Depois aplica o filtro da tab selecionada
+    if (_currentFilter != 'Following') {
+      if (_tabController.index == 0) {
+        // Network - mostra aleatoriamente
+        return List.from(filteredList)..shuffle();
+      } else {
+        // Verified - filtra apenas verificados
+        return filteredList.where((user) => 
           user.stats.followers > 500000 || // Mais de 500K seguidores
           ['Camila Cabello', 'Bruno Mars', 'Anitta', 'Beyoncé', 'Taylor Swift'] // Artistas verificados
               .contains(user.name)
         ).toList();
-      case 'Recent':
-        return List.from(_users)
-          ..sort((a, b) => b.currentTrack.startedPlaying.compareTo(a.currentTrack.startedPlaying));
-      case 'Popular':
-        return List.from(_users)
-          ..sort((a, b) => b.currentTrack.stats.listenerCount.compareTo(a.currentTrack.stats.listenerCount));
-      default:
-        return _users;
+      }
     }
+
+    return filteredList;
   }
 
   void _toggleFilterMenu() {
@@ -486,8 +496,6 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
 
   void _showFilterMenu() {
     final overlay = Overlay.of(context);
-    final renderBox = context.findRenderObject() as RenderBox;
-    final size = renderBox.size;
 
     _filterOverlay = OverlayEntry(
       builder: (context) => Stack(
@@ -496,7 +504,9 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
             child: GestureDetector(
               onTap: _hideFilterMenu,
               behavior: HitTestBehavior.opaque,
-              child: Container(color: Colors.transparent),
+              child: Container(
+                color: Colors.black.withAlpha((0.1 * 255).round()),
+              ),
             ),
           ),
           Positioned(
@@ -515,7 +525,7 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: Colors.black.withAlpha((0.1 * 255).round()),
                         blurRadius: 8,
                         offset: const Offset(0, 4),
                       ),
@@ -588,9 +598,47 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
             .contains(user.name);
   }
 
+  String _formatDuration(Duration duration) {
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    final minutes = twoDigits(duration.inMinutes.remainder(60));
+    final seconds = twoDigits(duration.inSeconds.remainder(60));
+    return '$minutes:$seconds';
+  }
+
+  String _getTimeAgo(DateTime dateTime) {
+    final difference = DateTime.now().difference(dateTime);
+    if (difference.inMinutes < 1) {
+      return 'Agora';
+    } else if (difference.inMinutes < 60) {
+      return '${difference.inMinutes}min';
+    } else if (difference.inHours < 24) {
+      return '${difference.inHours}h';
+    } else {
+      return '${difference.inDays}d';
+    }
+  }
+
+  String _getStreamingEmoji(String service) {
+    switch (service.toLowerCase()) {
+      case 'spotify':
+        return '🟢'; // Verde do Spotify
+      case 'apple music':
+        return '🔴'; // Vermelho da Apple Music
+      case 'youtube':
+        return '🔴'; // Vermelho do YouTube
+      case 'tidal':
+        return '⚫'; // Preto do Tidal
+      default:
+        return '🎵';
+    }
+  }
+
   Widget _buildMusicCard(MapUser user) {
     final isVerified = _isVerified(user);
-    
+    final songProgress = DateTime.now().difference(user.currentTrack.startedPlaying);
+    final songDuration = user.currentTrack.stats.duration;
+    final progress = songProgress.inMilliseconds / songDuration.inMilliseconds;
+
     return Card(
       color: AppColors.surface,
       elevation: 0,
@@ -722,6 +770,42 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
                 ),
               ],
             ),
+            // Streaming service and time
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: [
+                  Text(
+                    _getStreamingEmoji(user.currentTrack.streamingService),
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    user.currentTrack.streamingService.toUpperCase(),
+                    style: const TextStyle(
+                      color: AppColors.textLight,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Icon(
+                    Icons.schedule,
+                    size: 14,
+                    color: AppColors.textLight,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    _getTimeAgo(user.currentTrack.startedPlaying),
+                    style: const TextStyle(
+                      color: AppColors.textLight,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 16),
             // Album art and track info
             Row(
@@ -769,36 +853,39 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
                           fontSize: 16,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      // Stats row
-                      Row(
+                      const SizedBox(height: 12),
+                      // Progress bar
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            Icons.headphones,
-                            size: 16,
-                            color: AppColors.primary.withAlpha((0.8 * 255).round()),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${user.currentTrack.stats.listenerCount}',
-                            style: TextStyle(
-                              color: AppColors.primary.withAlpha((0.8 * 255).round()),
-                              fontSize: 14,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(2),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              backgroundColor: AppColors.primary.withAlpha((0.1 * 255).round()),
+                              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                              minHeight: 3,
                             ),
                           ),
-                          const SizedBox(width: 16),
-                          Icon(
-                            Icons.favorite,
-                            size: 16,
-                            color: AppColors.primary.withAlpha((0.8 * 255).round()),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${user.currentTrack.stats.likeCount}',
-                            style: TextStyle(
-                              color: AppColors.primary.withAlpha((0.8 * 255).round()),
-                              fontSize: 14,
-                            ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                _formatDuration(songProgress),
+                                style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Text(
+                                _formatDuration(songDuration),
+                                style: const TextStyle(
+                                  color: AppColors.textLight,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -867,7 +954,7 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
       context: context,
       backgroundColor: AppColors.surface,
       builder: (context) => Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -889,17 +976,131 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
                 Navigator.pop(context);
               },
             ),
-            const ListTile(
-              leading: Icon(Icons.block, color: AppColors.error),
+            ListTile(
+              leading: Icon(
+                _getStreamingService(user.currentTrack.streamingService).icon,
+                color: _getStreamingService(user.currentTrack.streamingService).color,
+              ),
               title: Text(
+                'Open in ${user.currentTrack.streamingService}',
+                style: const TextStyle(color: AppColors.text),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                _openInStreamingService(user.currentTrack);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.playlist_add, color: AppColors.text),
+              title: const Text(
+                'Add to Playlist',
+                style: TextStyle(color: AppColors.text),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                _userService.showPlaylistSelector(context, user);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.share_outlined, color: AppColors.text),
+              title: const Text(
+                'Share',
+                style: TextStyle(color: AppColors.text),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                _userService.shareTrack(context, user);
+              },
+            ),
+            const Divider(
+              color: AppColors.textLight,
+              indent: 16,
+              endIndent: 16,
+            ),
+            ListTile(
+              leading: const Icon(Icons.block, color: AppColors.error),
+              title: const Text(
                 'Report',
                 style: TextStyle(color: AppColors.error),
               ),
+              onTap: () {
+                Navigator.pop(context);
+                _userService.showReportDialog(context, user);
+              },
             ),
           ],
         ),
       ),
     );
+  }
+
+  StreamingService _getStreamingService(String service) {
+    switch (service.toLowerCase()) {
+      case 'spotify':
+        return StreamingService(
+          name: 'Spotify',
+          icon: Icons.music_note,
+          color: const Color(0xFF1DB954),
+          scheme: 'spotify:track:',
+        );
+      case 'apple music':
+        return StreamingService(
+          name: 'Apple Music',
+          icon: Icons.music_note,
+          color: const Color(0xFFFC3C44),
+          scheme: 'music://music.apple.com/track/',
+        );
+      case 'youtube':
+        return StreamingService(
+          name: 'YouTube Music',
+          icon: Icons.play_circle_outline,
+          color: const Color(0xFFFF0000),
+          scheme: 'https://music.youtube.com/watch?v=',
+        );
+      case 'tidal':
+        return StreamingService(
+          name: 'Tidal',
+          icon: Icons.music_note,
+          color: Colors.black,
+          scheme: 'tidal://track/',
+        );
+      default:
+        return StreamingService(
+          name: 'Music',
+          icon: Icons.music_note,
+          color: AppColors.primary,
+          scheme: '',
+        );
+    }
+  }
+
+  Future<void> _openInStreamingService(CurrentTrack track) async {
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final service = _getStreamingService(track.streamingService);
+    
+    try {
+      // Em produção, usaríamos a API do serviço para buscar o ID correto da música
+      final url = '${service.scheme}123';
+
+      // Em produção, usaríamos url_launcher para abrir o app
+      debugPrint('Opening $url');
+      
+      scaffoldMessenger.showSnackBar(
+        SnackBar(
+          content: Text('Opening in ${service.name}...'),
+          backgroundColor: AppColors.surface,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      scaffoldMessenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not open streaming service'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   @override
@@ -983,52 +1184,158 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
               ),
             ),
 
+            // Tabs (só mostra se não estiver no Following)
+            if (_currentFilter != 'Following')
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: AppColors.primary.withAlpha((0.1 * 255).round()),
+                    width: 1,
+                  ),
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  onTap: (index) => setState(() {}),
+                  labelColor: AppColors.text,
+                  unselectedLabelColor: AppColors.textLight,
+                  indicator: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    color: AppColors.primary.withAlpha((0.1 * 255).round()),
+                  ),
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  dividerColor: Colors.transparent,
+                  splashFactory: NoSplash.splashFactory,
+                  overlayColor: MaterialStateProperty.all(Colors.transparent),
+                  labelStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  unselectedLabelStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
+                  ),
+                  tabs: [
+                    Tab(
+                      child: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 200),
+                        style: TextStyle(
+                          color: _tabController.index == 0
+                              ? AppColors.primary
+                              : AppColors.textLight,
+                          fontSize: 14,
+                          fontWeight: _tabController.index == 0
+                              ? FontWeight.w500
+                              : FontWeight.w400,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.explore_outlined,
+                              size: 18,
+                              color: _tabController.index == 0
+                                  ? AppColors.primary
+                                  : AppColors.textLight,
+                            ),
+                            const SizedBox(width: 6),
+                            const Text('Network'),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Tab(
+                      child: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 200),
+                        style: TextStyle(
+                          color: _tabController.index == 1
+                              ? AppColors.primary
+                              : AppColors.textLight,
+                          fontSize: 14,
+                          fontWeight: _tabController.index == 1
+                              ? FontWeight.w500
+                              : FontWeight.w400,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.verified_outlined,
+                              size: 18,
+                              color: _tabController.index == 1
+                                  ? AppColors.primary
+                                  : AppColors.textLight,
+                            ),
+                            const SizedBox(width: 6),
+                            const Text('Verified'),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+            const SizedBox(height: 16),
+
             // Feed
             Expanded(
-              child: filteredUsers.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          currentOption.icon,
-                          size: 48,
-                          color: AppColors.textLight,
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Nothing here yet',
-                          style: TextStyle(
-                            color: AppColors.text,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _getEmptyStateMessage(_currentFilter),
-                          style: const TextStyle(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: filteredUsers.isEmpty
+                  ? Center(
+                      key: ValueKey('empty-${_currentFilter}-${_tabController.index}'),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _currentFilter == 'Following'
+                                ? currentOption.icon
+                                : _tabController.index == 0
+                                    ? Icons.explore_outlined
+                                    : Icons.verified_outlined,
+                            size: 48,
                             color: AppColors.textLight,
-                            fontSize: 14,
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Nothing here yet',
+                            style: TextStyle(
+                              color: AppColors.text,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _getEmptyStateMessage(_currentFilter),
+                            style: const TextStyle(
+                              color: AppColors.textLight,
+                              fontSize: 14,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.separated(
+                      key: ValueKey('list-${_currentFilter}-${_tabController.index}'),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      itemCount: filteredUsers.length,
+                      separatorBuilder: (context, index) => const SizedBox(height: 16),
+                      itemBuilder: (context, index) {
+                        final user = filteredUsers[index];
+                        return TrackVisibilityDetector(
+                          trackId: user.id,
+                          audioUrl: 'https://example.com/audio/${user.currentTrack.title}.mp3',
+                          child: _buildMusicCard(user),
+                        );
+                      },
                     ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    itemCount: filteredUsers.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 16),
-                    itemBuilder: (context, index) {
-                      final user = filteredUsers[index];
-                      return TrackVisibilityDetector(
-                        trackId: user.id,
-                        audioUrl: 'https://example.com/audio/${user.currentTrack.title}.mp3',
-                        child: _buildMusicCard(user),
-                      );
-                    },
-                  ),
+              ),
             ),
           ],
         ),
@@ -1037,17 +1344,14 @@ class _FeedScreenState extends State<FeedScreen> with SingleTickerProviderStateM
   }
 
   String _getEmptyStateMessage(String filter) {
-    switch (filter) {
-      case 'Following':
-        return 'Start following people to see their music here!\nExplore other filters to find new people.';
-      case 'Verified':
-        return 'No verified artists are sharing music right now.\nCheck back later!';
-      case 'Recent':
-        return 'No recent activity to show.\nTry a different filter!';
-      case 'Popular':
-        return 'No trending tracks at the moment.\nBe the first to share something!';
-      default:
-        return 'Try a different filter to find more people';
+    if (filter == 'Following') {
+      return 'Start following people to see their music here!\nExplore other filters to find new people.';
+    }
+
+    if (_tabController.index == 0) {
+      return 'No one is listening to music right now.\nCheck back in a moment!';
+    } else {
+      return 'No verified artists are sharing music right now.\nCheck back later!';
     }
   }
 
@@ -1072,5 +1376,19 @@ class FilterOption {
     required this.label,
     required this.icon,
     required this.description,
+  });
+} 
+
+class StreamingService {
+  final String name;
+  final IconData icon;
+  final Color color;
+  final String scheme;
+
+  const StreamingService({
+    required this.name,
+    required this.icon,
+    required this.color,
+    required this.scheme,
   });
 } 
