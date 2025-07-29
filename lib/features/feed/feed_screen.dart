@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../components/cards/music_bubble.dart';
+import '../../components/app_bar/wavy_app_bar.dart';
+import '../../components/app_bar/wavy_app_bar_button.dart';
 import '../../models/map_user.dart';
 import '../../theme/colors.dart';
 import '../profile/profile_screen.dart';
@@ -83,116 +85,61 @@ class FeedScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        centerTitle: true,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: GestureDetector(
+      appBar: WavyAppBar(
+        title: 'Feed',
+        subtitle: 'São Paulo, SP',
+        leading: GestureDetector(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const ProfileScreen()),
+            );
+          },
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.primary.withAlpha((0.2 * 255).round()),
+                width: 2,
+              ),
+              image: const DecorationImage(
+                image: NetworkImage('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150'),
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          WavyAppBarButton(
+            icon: Icons.notifications_outlined,
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const ProfileScreen()),
+                MaterialPageRoute(builder: (context) => const NotificationsScreen()),
               );
             },
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.primary.withAlpha((0.2 * 255).round()),
-                  width: 2,
-                ),
-                image: const DecorationImage(
-                  image: NetworkImage('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150'),
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
+            showBadge: true,
           ),
-        ),
-        title: Column(
-          children: [
-            const Text(
-              'Feed',
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(
-              'São Paulo, SP',
-              style: TextStyle(
-                color: AppColors.textLight,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          // Botão de notificações
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              IconButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const NotificationsScreen()),
-                  );
-                },
-                icon: const Icon(
-                  Icons.notifications_outlined,
-                  color: AppColors.text,
-                ),
-              ),
-              // Indicador de notificação
-              Positioned(
-                top: 16,
-                right: 16,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          // Botão de configurações
-          IconButton(
-            onPressed: () {
+          WavyAppBarButton(
+            icon: Icons.settings_outlined,
+            onTap: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const SettingsScreen()),
               );
             },
-            icon: const Icon(
-              Icons.settings_outlined,
-              color: AppColors.text,
-            ),
           ),
-          const SizedBox(width: 8),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(
-            color: AppColors.primary.withAlpha((0.1 * 255).round()),
-            height: 1,
-          ),
-        ),
       ),
       body: ListView.separated(
         padding: const EdgeInsets.symmetric(
-          horizontal: 16,
+          horizontal: 20,
           vertical: 20,
         ),
         itemCount: _users.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 12),
+        separatorBuilder: (context, index) => const SizedBox(height: 24),
         itemBuilder: (context, index) {
           final user = _users[index];
           return MusicBubble(

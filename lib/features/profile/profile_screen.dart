@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/colors.dart';
+import '../../components/app_bar/wavy_app_bar.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -8,8 +9,8 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Perfil'),
+      appBar: WavyAppBar(
+        title: 'Perfil',
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
