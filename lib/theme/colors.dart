@@ -1,15 +1,25 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const primary = Color(0xFFFF4D8D); // Rosa principal
-  static const secondary = Color(0xFFFF85A1); // Rosa secundário
-  static const accent = Color(0xFFFFB7C3); // Rosa claro
-  static const backgroundLight = Color(0xFFFFF0F3); // Fundo claro rosado
-  static const backgroundDark = Color(0xFF1A1A1A); // Fundo escuro
-  static const textLight = Color(0xFF2D2D2D); // Texto escuro
-  static const textDark = Color(0xFFF5F5F5); // Texto claro
+  // Cores principais
+  static const primary = Color(0xFFFF4B7B);     // Rosa mais suave
+  static const secondary = Color(0xFFFF97B7);   // Rosa claro
+  static const background = Color(0xFFFAFAFA);  // Quase branco
+  static const surface = Color(0xFFFFFFFF);     // Branco puro
+  static const text = Color(0xFF2C2C2C);        // Quase preto
+  static const textLight = Color(0xFF757575);   // Cinza texto
   
-  // Gradientes
-  static const gradientStart = Color(0xFFFF4D8D);
-  static const gradientEnd = Color(0xFFFF85A1);
+  // Gradientes sutis
+  static const gradientLight = [
+    Color(0xFFFF4B7B),
+    Color(0xFFFF97B7),
+  ];
+  
+  // Cores de status
+  static const success = Color(0xFF4CAF50);     // Verde suave
+  static const error = Color(0xFFE57373);       // Vermelho suave
+  
+  // Cores de overlay
+  static const overlay = Color(0x1AFF4B7B);     // Rosa 10%
+  static const overlayStrong = Color(0x33FF4B7B); // Rosa 20%
 } 

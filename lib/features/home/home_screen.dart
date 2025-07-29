@@ -20,11 +20,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
   
-  // Localização inicial (será atualizada com a localização real do usuário)
-  static const LatLng _defaultLocation = LatLng(-23.5505, -46.6333); // São Paulo
+  static const LatLng _defaultLocation = LatLng(-23.5505, -46.6333); 
   LatLng _currentLocation = _defaultLocation;
 
-  // Exemplo de usuários para demonstração
   final List<MapUser> _users = [
     MapUser(
       id: '1',
@@ -72,7 +70,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     super.initState();
     debugPrint('HomeScreen - initState');
     
-    // Inicializar animação pulsante
     _pulseController = AnimationController(
       duration: const Duration(seconds: 2),
       vsync: this,
@@ -171,7 +168,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return Scaffold(
       body: Stack(
         children: [
-          // Mapa
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
@@ -179,39 +175,33 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               initialZoom: 15.0,
               maxZoom: 18.0,
               minZoom: 5.0,
-              // Habilitar interações de zoom e pan
               interactionOptions: const InteractionOptions(
                 flags: InteractiveFlag.all,
               ),
             ),
             children: [
-              // Camada de tiles do OpenStreetMap com estilo personalizado
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.example.wavy',
                 tileBuilder: (context, widget, tile) {
                   return ColorFiltered(
                     colorFilter: const ColorFilter.matrix([
-                      // Rosa suave com contraste
-                      0.9, 0.1, 0.3, 0, 50,   // Red
-                      0.1, 0.8, 0.2, 0, 30,   // Green  
-                      0.2, 0.1, 0.9, 0, 50,   // Blue
-                      0,   0,   0,   1, 0,    // Alpha
+                      0.9, 0.1, 0.3, 0, 50,   
+                      0.1, 0.8, 0.2, 0, 30,  
+                      0.2, 0.1, 0.9, 0, 50,   
+                      0,   0,   0,   1, 0,   
                     ]),
                     child: widget,
                   );
                 },
-              ),
-              
-              // Overlay rosa translúcido para suavizar
+              ),             
               Container(
                 color: AppColors.primary.withAlpha(20),
               ),
               
-              // Marcadores dos usuários
               MarkerLayer(
                 markers: [
-                  // Marcador da localização atual - mais bonito
+               
                   Marker(
                     point: _currentLocation,
                     child: Container(

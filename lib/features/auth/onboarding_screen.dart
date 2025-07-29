@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../components/buttons/primary_button.dart';
-import '../../theme/spacing.dart';
 import '../../theme/colors.dart';
-import '../home/home_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -16,23 +12,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  final List<OnboardingPage> _pages = const [
+  final List<OnboardingPage> _pages = [
     OnboardingPage(
-      title: 'Bem-vindo ao WAVY',
-      description: 'Conecte-se com pessoas através da música e descubra novas vibrações ao seu redor',
-      icon: Icons.music_note,
+      title: 'Descubra Música ao Seu Redor',
+      description: 'Veja o que as pessoas próximas a você estão ouvindo em tempo real.',
+      icon: Icons.map_outlined,
     ),
     OnboardingPage(
-      title: 'Explore o Mapa Musical',
-      description: 'Veja o que as pessoas estão ouvindo perto de você e descubra novos sons',
-      icon: Icons.map,
+      title: 'Compartilhe Seu Mood',
+      description: 'Mostre seu estado de espírito através das músicas que você está ouvindo.',
+      icon: Icons.mood,
     ),
     OnboardingPage(
-      title: 'Compartilhe sua Vibe',
-      description: 'Mostre seu humor através da música e conecte-se com pessoas que têm a mesma energia',
-      icon: Icons.emoji_emotions,
+      title: 'Conecte-se Através da Música',
+      description: 'Encontre pessoas com gostos musicais similares e faça novas conexões.',
+      icon: Icons.people_outline,
     ),
   ];
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _onPageChanged(int page) {
+    setState(() {
+      _currentPage = page;
+    });
+  }
 
   void _nextPage() {
     if (_currentPage < _pages.length - 1) {
@@ -41,122 +49,117 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         curve: Curves.easeInOut,
       );
     } else {
-      _finishOnboarding();
+      // Navegar para a próxima tela
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const Scaffold()), // Temporário
+      );
     }
-  }
-
-  Future<void> _finishOnboarding() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('onboarding_complete', true);
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HomeScreen()),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
+                onPageChanged: _onPageChanged,
                 itemCount: _pages.length,
-                onPageChanged: (int page) {
-                  setState(() {
-                    _currentPage = page;
-                  });
-                },
                 itemBuilder: (context, index) {
-                  return _buildPage(_pages[index]);
+                  final page = _pages[index];
+                  return Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 120,
+                          height: 120,
+                          decoration: BoxDecoration(
+                            color: AppColors.overlay,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            page.icon,
+                            size: 48,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 40),
+                        Text(
+                          page.title,
+                          style: Theme.of(context).textTheme.headlineMedium,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          page.description,
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: AppColors.textLight,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  );
                 },
               ),
             ),
-            _buildBottomControls(),
-            SizedBox(height: AppSpacing.lg),
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                children: [
+                  // Indicadores de página
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      _pages.length,
+                      (index) => Container(
+                        width: 8,
+                        height: 8,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _currentPage == index
+                              ? AppColors.primary
+                              : AppColors.primary.withAlpha((0.2 * 255).round()),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  // Botão de próximo
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: FilledButton(
+                      onPressed: _nextPage,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: Text(
+                        _currentPage == _pages.length - 1 ? 'Começar' : 'Próximo',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildPage(OnboardingPage page) {
-    return Padding(
-      padding: EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.gradientStart, AppColors.gradientEnd],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(60),
-            ),
-            child: Icon(
-              page.icon,
-              size: 60,
-              color: Colors.white,
-            ),
-          ),
-          SizedBox(height: AppSpacing.lg),
-          Text(
-            page.title,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              color: AppColors.textLight,
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(height: AppSpacing.md),
-          Text(
-            page.description,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: AppColors.textLight.withAlpha((0.8 * 255).round()),
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBottomControls() {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(
-            _pages.length,
-            (index) => Container(
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: _currentPage == index ? 24 : 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: _currentPage == index
-                    ? AppColors.primary
-                    : AppColors.accent.withAlpha((0.5 * 255).round()),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-        ),
-        SizedBox(height: AppSpacing.lg),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: PrimaryButton(
-            onPressed: _nextPage,
-            label: _currentPage == _pages.length - 1 ? 'Começar' : 'Próximo',
-          ),
-        ),
-      ],
     );
   }
 }

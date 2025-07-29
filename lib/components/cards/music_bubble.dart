@@ -16,202 +16,157 @@ class MusicBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
+    return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
-      child: GestureDetector(
-        key: ValueKey(isExpanded),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withAlpha((0.1 * 255).round()),
-                blurRadius: 20,
-                spreadRadius: 5,
-              ),
-              BoxShadow(
-                color: Colors.black.withAlpha((0.1 * 255).round()),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
+      child: Card(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: AppColors.primary.withAlpha(20),
+            width: 1,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  // Foto de perfil
-                  Hero(
-                    tag: 'profile_${user.id}',
-                    child: Container(
-                      width: 50,
-                      height: 50,
+        ),
+        color: AppColors.surface,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    // Foto de perfil
+                    Container(
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.primary.withAlpha((0.1 * 255).round()),
                         image: user.profileImage != null
                             ? DecorationImage(
                                 image: NetworkImage(user.profileImage!),
                                 fit: BoxFit.cover,
                               )
                             : null,
-                        border: Border.all(
-                          color: AppColors.primary.withAlpha((0.2 * 255).round()),
-                          width: 3,
-                        ),
                       ),
                       child: user.profileImage == null
-                          ? const Icon(
-                              Icons.person,
-                              color: AppColors.primary,
-                              size: 30,
-                            )
+                          ? const Icon(Icons.person_outline)
                           : null,
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  // Nome e música
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user.name,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          user.currentTrack.title,
-                          style: TextStyle(
-                            color: Colors.black.withAlpha((0.6 * 255).round()),
-                            fontSize: 16,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Ícone do serviço de streaming
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.primary.withAlpha((0.1 * 255).round()),
-                          AppColors.secondary.withAlpha((0.1 * 255).round()),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      user.currentTrack.streamingService,
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (isExpanded) ...[
-                const SizedBox(height: 16),
-                const Divider(height: 1),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    // Capa do álbum
-                    Hero(
-                      tag: 'album_${user.id}',
-                      child: Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          color: AppColors.primary.withAlpha((0.1 * 255).round()),
-                          image: user.currentTrack.albumArt != null
-                              ? DecorationImage(
-                                  image: NetworkImage(user.currentTrack.albumArt!),
-                                  fit: BoxFit.cover,
-                                )
-                              : null,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withAlpha((0.2 * 255).round()),
-                              blurRadius: 10,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        child: user.currentTrack.albumArt == null
-                            ? const Icon(
-                                Icons.music_note,
-                                color: AppColors.primary,
-                                size: 40,
-                              )
-                            : null,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    // Detalhes da música
+                    const SizedBox(width: 12),
+                    // Info do usuário
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
+                            user.name,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.text,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
                             user.currentTrack.title,
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 20,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            user.currentTrack.artist,
-                            style: TextStyle(
-                              color: Colors.black.withAlpha((0.6 * 255).round()),
-                              fontSize: 16,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  AppColors.primary,
-                                  AppColors.secondary,
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              user.mood,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
+                              fontSize: 14,
+                              color: AppColors.textLight,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    // Serviço de streaming
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.overlay,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        user.currentTrack.streamingService,
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
+                if (isExpanded) ...[
+                  const SizedBox(height: 16),
+                  const Divider(height: 1),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      // Capa do álbum
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: 64,
+                          height: 64,
+                          child: user.currentTrack.albumArt != null
+                              ? Image.network(
+                                  user.currentTrack.albumArt!,
+                                  fit: BoxFit.cover,
+                                )
+                              : Container(
+                                  color: AppColors.overlay,
+                                  child: const Icon(
+                                    Icons.music_note,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      // Detalhes da música
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user.currentTrack.artist,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: AppColors.textLight,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.overlay,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                user.mood,
+                                style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
