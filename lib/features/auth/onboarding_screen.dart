@@ -49,7 +49,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         curve: Curves.easeInOut,
       );
     } else {
-      // Navegar para a próxima tela
+      
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const Scaffold()), // Temporário
