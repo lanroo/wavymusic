@@ -6,6 +6,7 @@ import '../../models/music_event.dart';
 
 import '../../widgets/true_3d_globe.dart';  // Voltando para o True3DGlobe
 import '../../theme/colors.dart';
+import 'package:url_launcher/url_launcher.dart'; // Added for launching maps
 
 class GlobeScreen extends StatefulWidget {
   const GlobeScreen({super.key});
@@ -225,123 +226,155 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
                 ),
               ),
               
-              // Header do evento
-              if (event.imageUrl != null)
-                Container(
-                  height: 200,
-                  width: double.infinity,
-                  margin: const EdgeInsets.all(16),
+              // Banner do evento
+              Container(
+                height: 200,
+                width: double.infinity,
+                margin: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  image: DecorationImage(
+                    image: NetworkImage(event.imageUrl),
+                    fit: BoxFit.cover,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(50),
+                      blurRadius: 10,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    image: DecorationImage(
-                      image: NetworkImage(event.imageUrl!),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withAlpha(180),
-                        ],
-                      ),
-                    ),
-                    child: Stack(
-                      children: [
-                        // Badges
-                        Positioned(
-                          top: 16,
-                          left: 16,
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: _getEventColor(event),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  event.type.displayName,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              if (event.isLive) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: Colors.red,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: 6,
-                                        height: 6,
-                                        decoration: const BoxDecoration(
-                                          color: Colors.white,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ).animate(onPlay: (controller) => controller.repeat())
-                                        .fadeIn(duration: 500.ms)
-                                        .fadeOut(duration: 500.ms),
-                                      const SizedBox(width: 6),
-                                      const Text(
-                                        'AO VIVO',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        
-                        // Título e artistas
-                        Positioned(
-                          bottom: 16,
-                          left: 16,
-                          right: 16,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                event.title,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                event.artists.join(", "),
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 16,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withAlpha(180),
                       ],
                     ),
                   ),
+                  child: Stack(
+                    children: [
+                      // Badges
+                      Positioned(
+                        top: 16,
+                        left: 16,
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: _getEventColor(event),
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withAlpha(50),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Text(
+                                event.type.displayName,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            if (event.isLive) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.red,
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withAlpha(50),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: const BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ).animate(onPlay: (controller) => controller.repeat())
+                                      .fadeIn(duration: 500.ms)
+                                      .fadeOut(duration: 500.ms),
+                                    const SizedBox(width: 6),
+                                    const Text(
+                                      'AO VIVO',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      
+                      // Título e artistas
+                      Positioned(
+                        bottom: 16,
+                        left: 16,
+                        right: 16,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              event.title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.black,
+                                    blurRadius: 8,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              event.artists.join(" • "),
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 16,
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.black,
+                                    blurRadius: 8,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+              ),
               
               // Detalhes do evento
               Expanded(
@@ -356,7 +389,84 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
                         style: Theme.of(context).textTheme.bodyLarge,
                       ),
                       const SizedBox(height: 20),
-                      _buildRealisticInfoCard('Local', event.venue, Icons.location_on, Colors.red),
+                      // Card de localização com botão do Maps
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withAlpha(25),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.red.withAlpha(76)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.red,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Icon(Icons.location_on, color: Colors.white, size: 20),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        event.venue,
+                                        style: const TextStyle(
+                                          color: Colors.red,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        event.formattedLocation,
+                                        style: const TextStyle(
+                                          color: Colors.grey,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              event.address,
+                              style: const TextStyle(
+                                color: Colors.grey,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  launchUrl(Uri.parse(event.googleMapsUrl));
+                                },
+                                icon: const Icon(Icons.map),
+                                label: const Text('Ver no Google Maps'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.red,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       _buildRealisticInfoCard('Data', event.timeUntilStartFormatted, Icons.schedule, Colors.blue),
                       _buildRealisticInfoCard('Preço', event.formattedPrice, Icons.attach_money, Colors.green),
                       _buildRealisticInfoCard('Ocupação', event.occupancyPercentage, Icons.people, Colors.orange),
@@ -437,13 +547,24 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
       }
     }).toList();
 
-    // Depois aplicar filtro de busca por localização
+    // Depois aplicar filtro de busca por texto
     if (_searchController.text.isNotEmpty) {
       final searchTerms = _searchController.text.toLowerCase().split(' ');
       events = events.where((event) {
-        final venueLower = event.venue.toLowerCase();
-        // Verificar se todos os termos de busca estão presentes no local
-        return searchTerms.every((term) => venueLower.contains(term));
+        // Campos a serem pesquisados
+        final searchableFields = [
+          event.title.toLowerCase(),                    // Nome do show
+          ...event.artists.map((a) => a.toLowerCase()), // Nomes dos artistas
+          event.venue.toLowerCase(),                    // Local
+          event.city.toLowerCase(),                     // Cidade
+          event.country.toLowerCase(),                  // País
+          event.address.toLowerCase(),                  // Endereço completo
+        ];
+
+        // Verificar se todos os termos de busca estão presentes em pelo menos um dos campos
+        return searchTerms.every((term) {
+          return searchableFields.any((field) => field.contains(term));
+        });
       }).toList();
     }
 
@@ -454,6 +575,77 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
     setState(() {
       _filteredEvents = _getFilteredEvents();
     });
+  }
+
+  // Atualizar o placeholder do campo de busca
+  Widget _buildSearchField() {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      height: _isSearchExpanded ? 50 : 0,
+      margin: EdgeInsets.only(
+        top: _isSearchExpanded ? 8 : 0,
+      ),
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: _isSearchExpanded ? 1.0 : 0.0,
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF1A1A1A),
+            borderRadius: BorderRadius.circular(25),
+            border: Border.all(
+              color: AppColors.primary.withAlpha(50),
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            children: [
+              const SizedBox(width: 16),
+              Icon(
+                Icons.location_on,
+                color: Colors.white.withAlpha(150),
+                size: 20,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Buscar por artista, evento, local ou cidade...',
+                    hintStyle: TextStyle(
+                      color: Colors.white.withAlpha(100),
+                      fontSize: 14,
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                  ),
+                  onChanged: (value) {
+                    _updateFilters();
+                  },
+                ),
+              ),
+              if (_searchController.text.isNotEmpty)
+                IconButton(
+                  icon: Icon(
+                    Icons.clear,
+                    color: Colors.white.withAlpha(150),
+                    size: 18,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _searchController.clear();
+                      _updateFilters();
+                    });
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildEventsList() {
@@ -766,72 +958,7 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
             ),
           ),
           // Campo de busca expansível
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: _isSearchExpanded ? 50 : 0,
-            margin: EdgeInsets.only(
-              top: _isSearchExpanded ? 8 : 0,
-            ),
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 200),
-              opacity: _isSearchExpanded ? 1.0 : 0.0,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1A1A1A),
-                  borderRadius: BorderRadius.circular(25),
-                  border: Border.all(
-                    color: AppColors.primary.withAlpha(50),
-                    width: 1.5,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 16),
-                    Icon(
-                      Icons.location_on,
-                      color: Colors.white.withAlpha(150),
-                      size: 20,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Buscar por país, cidade ou estado...',
-                          hintStyle: TextStyle(
-                            color: Colors.white.withAlpha(100),
-                            fontSize: 14,
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                        ),
-                        onChanged: (value) {
-                          _updateFilters();
-                        },
-                      ),
-                    ),
-                    if (_searchController.text.isNotEmpty)
-                      IconButton(
-                        icon: Icon(
-                          Icons.clear,
-                          color: Colors.white.withAlpha(150),
-                          size: 18,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _searchController.clear();
-                          });
-                        },
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          _buildSearchField(),
         ],
       ),
     );
@@ -1110,8 +1237,8 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
       if (!_showEvents) continue;
 
       // Cálculo 3D da posição
-      final lat = event.location.latitude * math.pi / 180;
-      final lng = (event.location.longitude * math.pi / 180) + _rotationY;
+      final lat = event.latitude * math.pi / 180;
+      final lng = (event.longitude * math.pi / 180) + _rotationY;
       
       final x = center.width + radius * math.cos(lat) * math.sin(lng);
       final y = center.height - radius * math.sin(lat) * math.cos(_rotationX) - 

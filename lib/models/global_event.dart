@@ -1,207 +1,117 @@
-import 'package:latlong2/latlong.dart';
 import 'music_event.dart';
 
-class GlobalEvent extends MusicEvent {
-  final String countryCode;
-  final String localCurrency;
-  final double localPrice;
-  final String localLanguage;
-  final bool isInternational;
-  final List<String> participatingCountries;
-  final String timezoneName;
-  final bool isDayTime;
-  final String localTime;
-  final String continent;
+class GlobalEvent {
+  final String id;
+  final String title;
+  final List<String> artists;
+  final String description;
+  final String imageUrl;  // Removido o opcional (?)
+  final bool isLive;
+  final EventType type;
+  final DateTime startTime;
+  final double price;
+  final String occupancyPercentage;
+  
+  // Informações detalhadas de localização
+  final String venue;
+  final String address;
+  final String city;
+  final String country;
+  final double latitude;
+  final double longitude;
 
   GlobalEvent({
-    required super.id,
-    required super.title,
-    required super.description,
-    required super.artists,
-    required super.venue,
-    required super.address,
-    required super.location,
-    required super.dateTime,
-    super.endDateTime,
-    super.ticketPrice,
-    super.ticketUrl,
-    super.imageUrl,
-    required super.genres,
-    required super.type,
-    required super.status,
-    required super.capacity,
-    required super.attendees,
-    required super.rating,
-    required super.tags,
-    required this.countryCode,
-    required this.localCurrency,
-    required this.localPrice,
-    required this.localLanguage,
-    required this.isInternational,
-    required this.participatingCountries,
-    required this.timezoneName,
-    required this.isDayTime,
-    required this.localTime,
-    required this.continent,
+    required this.id,
+    required this.title,
+    required this.artists,
+    required this.description,
+    required this.imageUrl,  // Agora é required
+    required this.isLive,
+    required this.type,
+    required this.startTime,
+    required this.price,
+    required this.occupancyPercentage,
+    required this.venue,
+    required this.address,
+    required this.city,
+    required this.country,
+    required this.latitude,
+    required this.longitude,
   });
 
-  // Lista de eventos globais mockados
+  String get formattedPrice => 'R\$ ${price.toStringAsFixed(2)}';
+
+  String get timeUntilStartFormatted {
+    final now = DateTime.now();
+    final difference = startTime.difference(now);
+    final days = difference.inDays;
+    final hours = difference.inHours.remainder(24);
+    return '${days}d ${hours}h';
+  }
+
+  String get formattedLocation => '$city, $country';
+  String get fullAddress => '$venue\n$address\n$city, $country';
+
+  // Método para abrir no Google Maps
+  String get googleMapsUrl => 
+    'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(venue)}&ll=$latitude,$longitude';
+
+  // Mock data para testes
   static List<GlobalEvent> getMockEvents() {
     return [
       GlobalEvent(
-        id: 'tokyo_summer_sonic',
+        id: '1',
         title: 'Summer Sonic Festival',
-        description: 'One of Japan\'s biggest rock festivals featuring international and domestic artists',
         artists: ['Foo Fighters', 'The Strokes', 'Babymetal', 'One OK Rock'],
+        description: "One of Japan's biggest rock festivals featuring international and domestic artists",
+        imageUrl: 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?q=80',  // Imagem real de festival
+        isLive: false,
+        type: EventType.festival,
+        startTime: DateTime.now().add(const Duration(days: 29, hours: 23)),
+        price: 150.00,
+        occupancyPercentage: '70%',
         venue: 'Zozo Marine Stadium',
-        address: '1 Mihama, Mihama Ward, Chiba, Japan',
-        location: const LatLng(35.6762, 139.6503),
-        dateTime: DateTime.now().add(const Duration(days: 30)),
-        endDateTime: DateTime.now().add(const Duration(days: 32)),
-        ticketPrice: 150.0,
-        ticketUrl: 'https://summersonic.com',
-        imageUrl: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3',
-        genres: ['Rock', 'J-Rock', 'Metal', 'Alternative'],
-        type: EventType.festival,
-        status: EventStatus.scheduled,
-        capacity: 50000,
-        attendees: 35000,
-        rating: 4.8,
-        tags: ['festival', 'international', 'summer'],
-        countryCode: 'JP',
-        localCurrency: 'JPY',
-        localPrice: 16500,
-        localLanguage: 'Japanese',
-        isInternational: true,
-        participatingCountries: ['JP', 'US', 'UK', 'KR'],
-        timezoneName: 'Asia/Tokyo',
-        isDayTime: true,
-        localTime: '14:30',
-        continent: 'Asia',
+        address: '1 Mihama, Mihama Ward',
+        city: 'Chiba',
+        country: 'Japan',
+        latitude: 35.6452,
+        longitude: 140.0315,
       ),
       GlobalEvent(
-        id: 'glastonbury_uk',
+        id: '2',
         title: 'Glastonbury Festival',
-        description: 'The largest greenfield music and performing arts festival in the world',
-        artists: ['Arctic Monkeys', 'Elton John', 'Lizzo', 'Lana Del Rey'],
+        artists: ['Arctic Monkeys', 'Worthy Farm', 'Pilton'],
+        description: 'The largest greenfield festival in the world',
+        imageUrl: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?q=80',  // Imagem real de Glastonbury
+        isLive: false,
+        type: EventType.festival,
+        startTime: DateTime.now().add(const Duration(days: 59, hours: 23)),
+        price: 350.00,
+        occupancyPercentage: '85%',
         venue: 'Worthy Farm',
-        address: 'Worthy Farm, Pilton, Somerset',
-        location: const LatLng(51.1788, -2.6437),
-        dateTime: DateTime.now().add(const Duration(days: 60)),
-        endDateTime: DateTime.now().add(const Duration(days: 65)),
-        ticketPrice: 280.0,
-        ticketUrl: 'https://glastonburyfestivals.co.uk',
-        imageUrl: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3',
-        genres: ['Rock', 'Pop', 'Electronic', 'Folk'],
-        type: EventType.festival,
-        status: EventStatus.scheduled,
-        capacity: 210000,
-        attendees: 200000,
-        rating: 4.9,
-        tags: ['legendary', 'camping', 'eco-friendly'],
-        countryCode: 'GB',
-        localCurrency: 'GBP',
-        localPrice: 280,
-        localLanguage: 'English',
-        isInternational: true,
-        participatingCountries: ['GB', 'US', 'AU', 'DE', 'FR'],
-        timezoneName: 'Europe/London',
-        isDayTime: true,
-        localTime: '05:30',
-        continent: 'Europe',
+        address: 'Worthy Ln, Pilton',
+        city: 'Somerset',
+        country: 'United Kingdom',
+        latitude: 51.1788,
+        longitude: -2.5790,
       ),
       GlobalEvent(
-        id: 'coachella_us',
+        id: '3',
         title: 'Coachella Valley Music and Arts Festival',
-        description: 'Annual music and arts festival featuring established and emerging artists',
-        artists: ['Bad Bunny', 'BLACKPINK', 'Frank Ocean'],
+        artists: ['Bad Bunny', 'Empire P'],
+        description: 'Annual music and arts festival in the Colorado Desert',
+        imageUrl: 'https://images.unsplash.com/photo-1535086181678-5a5c4d23aa7d?q=80',  // Imagem real de Coachella
+        isLive: false,
+        type: EventType.festival,
+        startTime: DateTime.now().add(const Duration(days: 89, hours: 23)),
+        price: 450.00,
+        occupancyPercentage: '90%',
         venue: 'Empire Polo Club',
-        address: '81-800 Avenue 51, Indio, CA',
-        location: const LatLng(33.6823, -116.2383),
-        dateTime: DateTime.now().add(const Duration(days: 90)),
-        endDateTime: DateTime.now().add(const Duration(days: 93)),
-        ticketPrice: 429.0,
-        ticketUrl: 'https://coachella.com',
-        imageUrl: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3',
-        genres: ['Pop', 'Hip Hop', 'Electronic', 'Alternative'],
-        type: EventType.festival,
-        status: EventStatus.scheduled,
-        capacity: 125000,
-        attendees: 120000,
-        rating: 4.7,
-        tags: ['art', 'fashion', 'celebrity'],
-        countryCode: 'US',
-        localCurrency: 'USD',
-        localPrice: 429,
-        localLanguage: 'English',
-        isInternational: true,
-        participatingCountries: ['US', 'KR', 'PR', 'UK', 'CA'],
-        timezoneName: 'America/Los_Angeles',
-        isDayTime: false,
-        localTime: '21:30',
-        continent: 'North America',
-      ),
-      GlobalEvent(
-        id: 'rock_in_rio',
-        title: 'Rock in Rio',
-        description: 'One of the largest music festivals in the world',
-        artists: ['Metallica', 'Iron Maiden', 'Sepultura', 'Anitta'],
-        venue: 'Cidade do Rock',
-        address: 'Av. Salvador Allende, Rio de Janeiro',
-        location: const LatLng(-22.9068, -43.1729),
-        dateTime: DateTime.now().add(const Duration(days: 120)),
-        endDateTime: DateTime.now().add(const Duration(days: 127)),
-        ticketPrice: 100.0,
-        ticketUrl: 'https://rockinrio.com',
-        imageUrl: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3',
-        genres: ['Rock', 'Metal', 'Pop', 'MPB'],
-        type: EventType.festival,
-        status: EventStatus.scheduled,
-        capacity: 100000,
-        attendees: 85000,
-        rating: 4.8,
-        tags: ['legendary', 'international', 'rock'],
-        countryCode: 'BR',
-        localCurrency: 'BRL',
-        localPrice: 500,
-        localLanguage: 'Portuguese',
-        isInternational: true,
-        participatingCountries: ['BR', 'US', 'UK', 'DE', 'SE'],
-        timezoneName: 'America/Sao_Paulo',
-        isDayTime: false,
-        localTime: '02:30',
-        continent: 'South America',
-      ),
-      GlobalEvent(
-        id: 'tomorrowland_be',
-        title: 'Tomorrowland',
-        description: 'The world\'s largest electronic dance music festival',
-        artists: ['Martin Garrix', 'David Guetta', 'Alesso', 'Tiësto'],
-        venue: 'De Schorre',
-        address: 'Boom, Belgium',
-        location: const LatLng(51.0891, 4.3669),
-        dateTime: DateTime.now().add(const Duration(days: 150)),
-        endDateTime: DateTime.now().add(const Duration(days: 153)),
-        ticketPrice: 300.0,
-        ticketUrl: 'https://tomorrowland.com',
-        imageUrl: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3',
-        genres: ['Electronic', 'House', 'Techno', 'Trance'],
-        type: EventType.festival,
-        status: EventStatus.scheduled,
-        capacity: 400000,
-        attendees: 380000,
-        rating: 4.9,
-        tags: ['edm', 'international', 'production'],
-        countryCode: 'BE',
-        localCurrency: 'EUR',
-        localPrice: 275,
-        localLanguage: 'Dutch',
-        isInternational: true,
-        participatingCountries: ['BE', 'NL', 'DE', 'FR', 'US', 'UK'],
-        timezoneName: 'Europe/Brussels',
-        isDayTime: true,
-        localTime: '06:30',
-        continent: 'Europe',
+        address: '81-800 Avenue 51',
+        city: 'Indio',
+        country: 'United States',
+        latitude: 33.6823,
+        longitude: -116.2383,
       ),
     ];
   }
