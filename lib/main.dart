@@ -1,24 +1,21 @@
 import 'package:flutter/material.dart';
-import 'theme/app_theme.dart';
-import 'features/home/home_screen.dart';
-import 'components/navigation/wavy_bottom_nav_bar.dart';
+import 'package:wavy/features/feed/feed_screen.dart';
+import 'package:wavy/features/home/home_screen.dart';
+import 'package:wavy/theme/app_theme.dart';
 
 void main() {
-  runApp(const WavyApp());
+  runApp(const MyApp());
 }
 
-class WavyApp extends StatelessWidget {
-  const WavyApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'WAVY',
+      title: 'Wavy',
       theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
       home: const MainScreen(),
-      debugShowCheckedModeBanner: false,
     );
   }
 }
@@ -34,24 +31,34 @@ class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
 
   final List<Widget> _screens = [
+    FeedScreen(),
     const HomeScreen(),
-    const Scaffold(body: Center(child: Text('Mapa'))),
-    const Scaffold(body: Center(child: Text('Vibe'))),
-    const Scaffold(body: Center(child: Text('Música'))),
-    const Scaffold(body: Center(child: Text('Perfil'))),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens[_currentIndex],
-      bottomNavigationBar: WavyBottomNavBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (index) {
           setState(() {
             _currentIndex = index;
           });
         },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.music_note),
+            label: 'Feed',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.map),
+            label: 'Mapa',
+          ),
+        ],
       ),
     );
   }

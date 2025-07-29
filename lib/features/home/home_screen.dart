@@ -29,33 +29,39 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     MapUser(
       id: '1',
       name: 'Maria',
+      profileImage: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
       location: LatLng(-23.5505, -46.6333),
       currentTrack: CurrentTrack(
         title: 'Envolver',
         artist: 'Anitta',
         streamingService: 'Spotify',
+        albumArt: 'https://i.scdn.co/image/ab67616d0000b273d86e3d01f44419fc41451416',
       ),
       mood: 'Animada 💃',
     ),
     MapUser(
       id: '2',
       name: 'João',
+      profileImage: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
       location: LatLng(-23.5515, -46.6343),
       currentTrack: CurrentTrack(
         title: 'Chico',
         artist: 'Luísa Sonza',
         streamingService: 'Apple Music',
+        albumArt: 'https://i.scdn.co/image/ab67616d0000b273c0c5617f2f4b0d9c88c3c66c',
       ),
       mood: 'Apaixonado ❤️',
     ),
     MapUser(
       id: '3',
       name: 'Ana',
+      profileImage: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150',
       location: LatLng(-23.5495, -46.6323),
       currentTrack: CurrentTrack(
         title: 'Mil Veces',
         artist: 'Lagum',
         streamingService: 'Spotify',
+        albumArt: 'https://i.scdn.co/image/ab67616d0000b273c0d048d8f4a72b0e986d4832',
       ),
       mood: 'Relaxada 😌',
     ),
@@ -278,25 +284,64 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               child: Stack(
                                 alignment: Alignment.center,
                                 children: [
-                                  // Efeito pulsante
+                                  // Foto de perfil
+                                  ClipOval(
+                                    child: user.profileImage != null
+                                        ? Image.network(
+                                            user.profileImage!,
+                                            width: 60,
+                                            height: 60,
+                                            fit: BoxFit.cover,
+                                          )
+                                        : Container(
+                                            width: 60,
+                                            height: 60,
+                                            color: Colors.white.withAlpha(50),
+                                            child: const Icon(
+                                              Icons.person,
+                                              color: Colors.white,
+                                              size: 30,
+                                            ),
+                                          ),
+                                  ),
+                                  // Overlay gradiente
                                   Container(
-                                    width: 40,
-                                    height: 40,
+                                    width: 60,
+                                    height: 60,
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withAlpha(50),
                                       shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          AppColors.primary.withAlpha(100),
+                                          AppColors.secondary.withAlpha(150),
+                                        ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
                                     ),
                                   ),
-                                  // Ícone principal
-                                  const Icon(
-                                    Icons.music_note,
-                                    color: Colors.white,
-                                    size: 28,
+                                  // Ícone de música pequeno
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 2),
+                                      ),
+                                      child: const Icon(
+                                        Icons.music_note,
+                                        color: Colors.white,
+                                        size: 14,
+                                      ),
+                                    ),
                                   ),
                                   // Indicador de atividade
                                   Positioned(
-                                    top: 8,
-                                    right: 8,
+                                    top: 0,
+                                    right: 0,
                                     child: Container(
                                       width: 12,
                                       height: 12,
