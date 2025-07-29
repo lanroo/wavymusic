@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:wavy/features/feed/feed_screen.dart';
-import 'package:wavy/features/home/home_screen.dart';
-import 'package:wavy/theme/app_theme.dart';
-import 'package:wavy/theme/colors.dart';
+import 'features/auth/onboarding_screen.dart';
+import 'features/feed/feed_screen.dart';
+import 'features/home/home_screen.dart';
+import 'features/notifications/notifications_screen.dart';
+import 'features/profile/profile_screen.dart';
+import 'features/settings/settings_screen.dart';
+import 'theme/app_theme.dart';
 
 void main() {
   runApp(const MyApp());
@@ -15,8 +18,15 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Wavy',
-      theme: AppTheme.lightTheme,
-      home: const MainScreen(),
+      theme: AppTheme.darkTheme,
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const MainScreen(),
+        '/onboarding': (context) => const OnboardingScreen(),
+        '/profile': (context) => const ProfileScreen(),
+        '/notifications': (context) => const NotificationsScreen(),
+        '/settings': (context) => const SettingsScreen(),
+      },
     );
   }
 }
@@ -32,8 +42,8 @@ class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
 
   final List<Widget> _screens = [
-    FeedScreen(),
     const HomeScreen(),
+    const FeedScreen(),
   ];
 
   @override
@@ -43,51 +53,25 @@ class _MainScreenState extends State<MainScreen> {
         index: _currentIndex,
         children: _screens,
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: AppColors.primary.withAlpha(20),
-              width: 1,
-            ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (index) {
+          setState(() {
+            _currentIndex = index;
+          });
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.map_outlined),
+            selectedIcon: Icon(Icons.map),
+            label: 'Map',
           ),
-        ),
-        child: NavigationBar(
-          height: 64,
-          backgroundColor: AppColors.surface,
-          elevation: 0,
-          selectedIndex: _currentIndex,
-          onDestinationSelected: (index) {
-            setState(() {
-              _currentIndex = index;
-            });
-          },
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
-          destinations: [
-            NavigationDestination(
-              icon: Icon(
-                Icons.music_note_outlined,
-                color: AppColors.textLight,
-              ),
-              selectedIcon: Icon(
-                Icons.music_note,
-                color: AppColors.primary,
-              ),
-              label: 'Feed',
-            ),
-            NavigationDestination(
-              icon: Icon(
-                Icons.map_outlined,
-                color: AppColors.textLight,
-              ),
-              selectedIcon: Icon(
-                Icons.map,
-                color: AppColors.primary,
-              ),
-              label: 'Mapa',
-            ),
-          ],
-        ),
+          NavigationDestination(
+            icon: Icon(Icons.music_note_outlined),
+            selectedIcon: Icon(Icons.music_note),
+            label: 'Feed',
+          ),
+        ],
       ),
     );
   }

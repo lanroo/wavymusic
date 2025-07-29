@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:latlong2/latlong.dart';
 import '../models/map_user.dart';
 import '../theme/colors.dart';
 
@@ -8,19 +9,64 @@ class UserService {
   factory UserService() => _instance;
   UserService._internal();
 
-  // Simula um banco de dados local
-  final Map<String, bool> _followedUsers = {};
+  // Usuário atual (mock)
+  final MapUser currentUser = MapUser(
+    id: 'current_user',
+    name: 'Você',
+    username: '@you',
+    profileImage: 'https://xsgames.co/randomusers/assets/avatars/female/5.jpg',
+    location: const LatLng(-23.5505, -46.6333),
+    stats: UserStats(
+      followers: 234,
+      following: 567,
+      totalPlays: 12345,
+      topGenres: ['Pop', 'R&B', 'Dance'],
+      currentStreak: '14 days',
+    ),
+    currentTrack: CurrentTrack(
+      title: 'Anti-Hero',
+      artist: 'Taylor Swift',
+      albumArt: 'https://i.scdn.co/image/ab67616d0000b273bb54dde68cd23e2a268ae0f5',
+      streamingService: 'spotify',
+      stats: TrackStats(
+        listenerCount: 45600,
+        likeCount: 2300,
+        genres: ['Pop'],
+        duration: const Duration(minutes: 3, seconds: 21),
+        energy: 'high',
+      ),
+      startedPlaying: DateTime.now().subtract(const Duration(minutes: 1)),
+    ),
+    mood: 'Feeling good 🎵',
+  );
+
+  // Lista de IDs de usuários que o usuário atual segue
+  final Set<String> _followedUsers = {
+    '2', // João Santos (Bruno Mars)
+    '4', // Pedro Oliveira (Beyoncé)
+  };
+
+  // Verifica se o usuário atual está seguindo um usuário específico
+  bool isFollowing(String userId) => _followedUsers.contains(userId);
+
+  // Alterna o estado de seguir/deixar de seguir
+  void toggleFollow(String userId) {
+    if (isFollowing(userId)) {
+      _followedUsers.remove(userId);
+    } else {
+      _followedUsers.add(userId);
+    }
+  }
+
+  // Retorna a lista de IDs dos usuários que o usuário atual segue
+  Set<String> get followedUsers => Set.from(_followedUsers);
+
+  // Playlists do usuário
   final Map<String, List<String>> _playlists = {
     'Favorites': [],
     'Chill Vibes': [],
     'Party Mix': [],
   };
-
-  bool isFollowing(String userId) => _followedUsers[userId] ?? false;
-
-  void toggleFollow(String userId) {
-    _followedUsers[userId] = !isFollowing(userId);
-  }
 
   void addToPlaylist(String playlistName, String trackId) {
     if (_playlists.containsKey(playlistName)) {
@@ -201,15 +247,11 @@ class UserService {
   }
 
   Future<void> _submitReport(BuildContext context, MapUser user, String reason) async {
-    // Guarda o contexto antes da operação assíncrona
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
     try {
-      // Simula uma chamada de API
       await Future.delayed(const Duration(seconds: 1));
-      
-      // Em produção, aqui faria uma chamada para o backend
       final report = {
         'userId': user.id,
         'reason': reason,
@@ -241,7 +283,6 @@ class UserService {
   }
 
   Future<void> shareTrack(BuildContext context, MapUser user) async {
-    // Guarda o contexto antes da operação assíncrona
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
     try {
