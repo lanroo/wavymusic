@@ -3,6 +3,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import '../../models/map_user.dart';
+import '../../models/music_event.dart';
+import '../../services/events_service.dart';
 import '../../theme/colors.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -14,13 +16,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   final MapController _mapController = MapController();
+  final EventsService _eventsService = EventsService();
   String? _selectedUserId;
+  String? _selectedEventId;
   String? _errorMessage;
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
+  bool _showEvents = true;
   
   static const LatLng _defaultLocation = LatLng(-23.5505, -46.6333); 
   LatLng _currentLocation = _defaultLocation;
+  List<MusicEvent> _nearbyEvents = [];
 
   final List<MapUser> _nearbyUsers = [
     MapUser(
@@ -185,12 +191,36 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       });
       
       _animateToCurrentLocation();
+      _loadNearbyEvents();
     } catch (e) {
       debugPrint('HomeScreen - Erro ao obter localização: $e');
       setState(() {
         _errorMessage = 'Erro ao obter localização: $e';
       });
     }
+  }
+
+  void _loadNearbyEvents() {
+    setState(() {
+      _nearbyEvents = _eventsService.getEventsNearLocation(_currentLocation, radiusKm: 10.0);
+    });
+    debugPrint('HomeScreen - Eventos carregados: ${_nearbyEvents.length}');
+  }
+
+  void _onEventTapped(String eventId) {
+    setState(() {
+      _selectedEventId = eventId;
+      _selectedUserId = null;
+    });
+    final selectedEvent = _nearbyEvents.firstWhere((event) => event.id == eventId);
+    _mapController.move(selectedEvent.location, 15);
+    debugPrint('HomeScreen - Evento selecionado: ${selectedEvent.title}');
+  }
+
+  void _closeEventBubble() {
+    setState(() {
+      _selectedEventId = null;
+    });
   }
 
   void _animateToCurrentLocation() {
@@ -206,9 +236,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void _onMarkerTapped(String userId) {
     setState(() {
       _selectedUserId = userId;
-      final selectedUser = _nearbyUsers.firstWhere((u) => u.id == userId);
-      _mapController.move(selectedUser.location, 15);
+      _selectedEventId = null;
     });
+    final selectedUser = _nearbyUsers.firstWhere((u) => u.id == userId);
+    _mapController.move(selectedUser.location, 15);
+    debugPrint('HomeScreen - Usuário selecionado: ${selectedUser.name}');
   }
 
   void _closeUserBubble() {
@@ -458,6 +490,221 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
+  Widget _buildEventBubble(MusicEvent event) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(20),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Header com título e botão fechar
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          event.type.icon,
+                          style: const TextStyle(fontSize: 24),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          event.type.displayName,
+                          style: TextStyle(
+                            color: _getEventColor(event),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (event.isLive)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.red,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: const Text(
+                              'AO VIVO',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      event.venue,
+                      style: TextStyle(
+                        color: Theme.of(context).brightness == Brightness.dark 
+                            ? AppColors.textLight 
+                            : AppColors.lightTextLight,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: Icon(
+                  Icons.close, 
+                  color: Theme.of(context).brightness == Brightness.dark 
+                      ? AppColors.textLight 
+                      : AppColors.lightTextLight,
+                ),
+                onPressed: _closeEventBubble,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          
+          // Imagem do evento
+          if (event.imageUrl != null)
+            Container(
+              width: double.infinity,
+              height: 150,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                image: DecorationImage(
+                  image: NetworkImage(event.imageUrl!),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          const SizedBox(height: 16),
+          
+          // Título e artistas
+          Text(
+            event.title,
+            style: TextStyle(
+              color: Theme.of(context).textTheme.bodyLarge?.color,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            event.artists.join(', '),
+            style: TextStyle(
+              color: Theme.of(context).brightness == Brightness.dark 
+                  ? AppColors.textLight 
+                  : AppColors.lightTextLight,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 16),
+          
+          // Informações do evento
+          Row(
+            children: [
+              Icon(
+                Icons.access_time,
+                size: 16,
+                color: Theme.of(context).brightness == Brightness.dark 
+                    ? AppColors.textLight 
+                    : AppColors.lightTextLight,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                event.timeUntilStartFormatted,
+                style: TextStyle(
+                  color: Theme.of(context).brightness == Brightness.dark 
+                      ? AppColors.textLight 
+                      : AppColors.lightTextLight,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Icon(
+                Icons.location_on,
+                size: 16,
+                color: Theme.of(context).brightness == Brightness.dark 
+                    ? AppColors.textLight 
+                    : AppColors.lightTextLight,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  event.address,
+                  style: TextStyle(
+                    color: Theme.of(context).brightness == Brightness.dark 
+                        ? AppColors.textLight 
+                        : AppColors.lightTextLight,
+                    fontSize: 14,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          
+          // Estatísticas e preço
+          Row(
+            children: [
+              Text(
+                event.formattedPrice,
+                style: TextStyle(
+                  color: event.ticketPrice == 0 ? Colors.green : AppColors.primary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Text(
+                '${event.attendees}/${event.capacity}',
+                style: TextStyle(
+                  color: Theme.of(context).brightness == Brightness.dark 
+                      ? AppColors.textLight 
+                      : AppColors.lightTextLight,
+                  fontSize: 14,
+                ),
+              ),
+              const Spacer(),
+              Row(
+                children: [
+                  Icon(
+                    Icons.star,
+                    size: 16,
+                    color: Colors.amber,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    event.rating.toString(),
+                    style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Color _getStreamingColor(String service) {
     switch (service.toLowerCase()) {
       case 'spotify':
@@ -494,6 +741,39 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         return 'TBT';
       default:
         return 'POST';
+    }
+  }
+
+  Color _getEventColor(MusicEvent event) {
+    if (event.isLive) {
+      return Colors.red;
+    }
+    
+    switch (event.type) {
+      case EventType.concert:
+        return Colors.purple;
+      case EventType.festival:
+        return Colors.orange;
+      case EventType.clubNight:
+        return Colors.pink;
+      case EventType.openMic:
+        return Colors.blue;
+      case EventType.listeningParty:
+        return Colors.green;
+      case EventType.releaseParty:
+        return Colors.amber;
+      case EventType.acoustic:
+        return Colors.brown;
+      case EventType.djSet:
+        return Colors.indigo;
+      case EventType.karaoke:
+        return Colors.cyan;
+      case EventType.battle:
+        return Colors.deepOrange;
+      case EventType.workshop:
+        return Colors.teal;
+      case EventType.meetup:
+        return Colors.lime;
     }
   }
 
@@ -694,6 +974,53 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       },
                     ),
                   )),
+                  
+                  // Event markers
+                  if (_showEvents) 
+                    ..._nearbyEvents.map((event) => Marker(
+                      point: event.location,
+                      child: GestureDetector(
+                        onTap: () => _onEventTapped(event.id),
+                        child: Container(
+                          width: 45,
+                          height: 45,
+                          decoration: BoxDecoration(
+                            color: _getEventColor(event),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _getEventColor(event).withAlpha(100),
+                                blurRadius: 10,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Text(
+                                event.type.icon,
+                                style: const TextStyle(fontSize: 18),
+                              ),
+                              if (event.isLive)
+                                Positioned(
+                                  top: 0,
+                                  right: 0,
+                                  child: Container(
+                                    width: 12,
+                                    height: 12,
+                                    decoration: const BoxDecoration(
+                                      color: Colors.red,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )),
                 ],
               ),
               
@@ -754,15 +1081,46 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             }
             return const SizedBox.shrink();
           }),
+
+          // Event bubble
+          if (_selectedEventId != null)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: _buildEventBubble(_nearbyEvents.firstWhere((e) => e.id == _selectedEventId)),
+            ),
           
-          // Location button
+          // Control buttons
           Positioned(
             right: 16,
             bottom: 16,
-            child: FloatingActionButton(
-              onPressed: _animateToCurrentLocation,
-              backgroundColor: AppColors.primary,
-              child: Icon(Icons.my_location, color: markerBorderColor),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Events toggle button
+                FloatingActionButton(
+                  heroTag: "events_toggle",
+                  onPressed: () {
+                    setState(() {
+                      _showEvents = !_showEvents;
+                    });
+                  },
+                  backgroundColor: _showEvents ? AppColors.primary : Colors.grey,
+                  child: Icon(
+                    Icons.event,
+                    color: markerBorderColor,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Location button
+                FloatingActionButton(
+                  heroTag: "location",
+                  onPressed: _animateToCurrentLocation,
+                  backgroundColor: AppColors.primary,
+                  child: Icon(Icons.my_location, color: markerBorderColor),
+                ),
+              ],
             ),
           ),
         ],
