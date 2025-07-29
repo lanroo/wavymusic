@@ -36,6 +36,7 @@ dependencies:
   share_plus: ^7.2.1
   shared_preferences: ^2.2.2
   audioplayers: ^5.2.1
+  model_viewer_plus: ^1.7.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -72,6 +73,7 @@ flutter:
     - assets/map_style.json
     - assets/onboarding/
     - assets/globe/
+    - assets/models/
     - assets/2k_earth_daymap.jpg
     - assets/2k_earth_nightmap.jpg
     - assets/2k_stars.jpg

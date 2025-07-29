@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../models/global_event.dart';
 import '../../models/music_event.dart';
+
+import '../../widgets/true_3d_globe.dart';  // Voltando para o True3DGlobe
 import '../../theme/colors.dart';
 
 class GlobeScreen extends StatefulWidget {
@@ -13,19 +15,16 @@ class GlobeScreen extends StatefulWidget {
 }
 
 class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin {
-  // Estado do globo
+ 
   bool _showEvents = true;
   bool _isNightMode = false;
   bool _isAutoRotating = true;
   bool _showUI = true;
   
-  // Controles de câmera
   double _rotationX = 0.0;
   double _rotationY = 0.0;
   double _zoom = 1.0;
-  double _tilt = 0.0;
-  
-  // Animações
+
   late AnimationController _rotationController;
   late AnimationController _pulseController;
   late AnimationController _dayNightController;
@@ -44,9 +43,9 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
   }
 
   void _initAnimations() {
-    // Rotação automática
+    // Rotação automática mais suave
     _rotationController = AnimationController(
-      duration: const Duration(seconds: 60),
+      duration: const Duration(seconds: 120),  // Mais lento para parecer mais realista
       vsync: this,
     );
     
@@ -87,26 +86,52 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
   }
 
   void _resetCamera() {
-    setState(() {
-      _rotationX = 0.0;
-      _rotationY = 0.0;
-      _zoom = 1.0;
-      _tilt = 0.0;
+    // Animação suave para reset
+    final rotXTween = Tween<double>(begin: _rotationX, end: 0.0);
+    final rotYTween = Tween<double>(begin: _rotationY, end: 0.0);
+    final zoomTween = Tween<double>(begin: _zoom, end: 1.0);
+
+    AnimationController resetController = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
+
+    Animation<double> rotXAnimation = rotXTween.animate(
+      CurvedAnimation(parent: resetController, curve: Curves.easeInOutCubic),
+    );
+    Animation<double> rotYAnimation = rotYTween.animate(
+      CurvedAnimation(parent: resetController, curve: Curves.easeInOutCubic),
+    );
+    Animation<double> zoomAnimation = zoomTween.animate(
+      CurvedAnimation(parent: resetController, curve: Curves.easeInOutCubic),
+    );
+
+    resetController.addListener(() {
+      setState(() {
+        _rotationX = rotXAnimation.value;
+        _rotationY = rotYAnimation.value;
+        _zoom = zoomAnimation.value;
+      });
     });
+
+    resetController.forward().then((_) => resetController.dispose());
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
     setState(() {
-      // Handle zoom
+      // Melhor controle de zoom
       if (details.scale != 1.0) {
-        _zoom = (_zoom * details.scale).clamp(0.5, 3.0);
+        final newZoom = (_zoom * details.scale).clamp(0.5, 2.0);
+        // Suavizar a transição do zoom
+        _zoom = _zoom + (newZoom - _zoom) * 0.1;
       }
       
-      // Handle rotation (pan) only if not auto-rotating
+      // Rotação mais suave
       if (!_isAutoRotating && details.focalPointDelta != Offset.zero) {
-        _rotationY += details.focalPointDelta.dx * 0.01;
-        _rotationX -= details.focalPointDelta.dy * 0.01;
-        _rotationX = _rotationX.clamp(-math.pi / 2, math.pi / 2);
+        _rotationY += details.focalPointDelta.dx * 0.005;  // Mais lento para melhor controle
+        _rotationX -= details.focalPointDelta.dy * 0.005;
+        // Limitar rotação vertical para evitar que o globo "vire"
+        _rotationX = _rotationX.clamp(-math.pi / 3, math.pi / 3);
       }
     });
   }
@@ -410,6 +435,157 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
     super.dispose();
   }
 
+  Widget _buildProfessionalControl({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool isActive = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          color: isActive 
+            ? AppColors.primary.withAlpha(200)
+            : const Color(0xFF1A1A1A),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isActive 
+              ? AppColors.primary 
+              : Colors.white.withAlpha(30),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isActive
+                ? AppColors.primary.withAlpha(40)
+                : Colors.black.withAlpha(40),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                isActive
+                  ? AppColors.primary.withAlpha(255)
+                  : Colors.white.withAlpha(15),
+                isActive
+                  ? AppColors.primary.withAlpha(200)
+                  : Colors.transparent,
+              ],
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: isActive ? Colors.white : Colors.white70,
+                size: 24,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  color: isActive ? Colors.white : Colors.white70,
+                  fontSize: 10,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomInfoBar() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A1A1A),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: AppColors.primary.withAlpha(50),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(60),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withAlpha(15),
+            Colors.transparent,
+          ],
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Icon(
+            Icons.public,
+            color: AppColors.primary,
+            size: 16,
+          ),
+          const SizedBox(width: 12),
+          Text(
+            'Zoom: ${(_zoom * 100).toStringAsFixed(0)}%',
+            style: TextStyle(
+              color: Colors.white.withAlpha(180),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _isAutoRotating ? AppColors.primary : Colors.white30,
+                  boxShadow: [
+                    if (_isAutoRotating)
+                      BoxShadow(
+                        color: AppColors.primary.withAlpha(100),
+                        blurRadius: 4,
+                        spreadRadius: 1,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _isAutoRotating ? 'Auto-Rotação: ON' : 'Manual',
+                style: TextStyle(
+                  color: _isAutoRotating ? AppColors.primary : Colors.white70,
+                  fontSize: 12,
+                  fontWeight: _isAutoRotating ? FontWeight.bold : FontWeight.normal,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -453,104 +629,45 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
               );
             }),
 
-            // Globo principal com controles de gestos
+            // GLOBO 3D VERDADEIRO E REDONDO 🌍
             Center(
               child: GestureDetector(
                 onScaleUpdate: _onScaleUpdate,
                 onDoubleTap: () {
-                  // Toque duplo reativa a UI se estiver oculta
                   if (!_showUI) {
                     setState(() => _showUI = true);
                   }
                 },
-                child: Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, 0.001)
-                    ..rotateX(_rotationX + _tilt)
-                    ..rotateY(_rotationY)
-                    ..scale(_zoom),
-                  child: Container(
-                    width: MediaQuery.of(context).size.width * 0.8,
-                    height: MediaQuery.of(context).size.width * 0.8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        center: const Alignment(-0.3, -0.3),
-                        radius: 0.8,
-                        colors: _isNightMode ? [
-                          const Color(0xFF1e3c72),
-                          const Color(0xFF2a5298),
-                          const Color(0xFF0f2027),
-                          const Color(0xFF000000),
-                        ] : [
-                          const Color(0xFF4facfe),
-                          const Color(0xFF00f2fe),
-                          const Color(0xFF1e3c72),
-                          const Color(0xFF0a1428),
-                        ],
-                        stops: const [0.0, 0.4, 0.8, 1.0],
+                child: Container(
+                  decoration: BoxDecoration(
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withAlpha(100),
+                        blurRadius: 40,
+                        spreadRadius: 5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withAlpha(100),
-                          blurRadius: 40,
-                          spreadRadius: 5,
-                        ),
-                        BoxShadow(
-                          color: Colors.white.withAlpha(25),
-                          blurRadius: 60,
-                          spreadRadius: 10,
-                        ),
-                      ],
-                    ),
-                    child: ClipOval(
-                      child: Stack(
-                        children: [
-                          // Continentes realistas
-                          ...List.generate(12, (index) {
-                            final random = math.Random(index * 50);
-                            final isLand = random.nextBool();
-                            return Positioned(
-                              left: random.nextDouble() * MediaQuery.of(context).size.width * 0.6,
-                              top: random.nextDouble() * MediaQuery.of(context).size.width * 0.6,
-                              child: Transform.rotate(
-                                angle: random.nextDouble() * 2 * math.pi,
-                                child: Container(
-                                  width: random.nextDouble() * 60 + 30,
-                                  height: random.nextDouble() * 40 + 20,
-                                  decoration: BoxDecoration(
-                                    color: isLand 
-                                        ? (_isNightMode 
-                                            ? const Color(0xFF2d3748)
-                                            : const Color(0xFF68d391))
-                                        : null,
-                                    borderRadius: BorderRadius.circular(random.nextDouble() * 20 + 10),
-                                  ),
-                                ),
-                              ),
-                            );
-                          }),
-                          
-                          // Overlay de atmosfera
-                          Container(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                center: const Alignment(-0.2, -0.2),
-                                radius: 1.2,
-                                colors: [
-                                  Colors.transparent,
-                                  Colors.white.withAlpha(15),
-                                  Colors.blue.withAlpha(30),
-                                ],
-                                stops: const [0.0, 0.8, 1.0],
-                              ),
-                            ),
-                          ),
-                        ],
+                      BoxShadow(
+                        color: Colors.white.withAlpha(25),
+                        blurRadius: 60,
+                        spreadRadius: 10,
                       ),
-                    ),
+                    ],
+                  ),
+                  child: True3DGlobe(
+                    radius: MediaQuery.of(context).size.width * 0.35 * _zoom,
+                    rotationX: _rotationX,
+                    rotationY: _rotationY,
+                    zoom: _zoom,
+                    isNightMode: _isNightMode,
+                    showContinents: true,
+                    onTap: (lat, lng) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Coordenadas: ${lat.toStringAsFixed(2)}°, ${lng.toStringAsFixed(2)}°'),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -620,6 +737,7 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
                     onTap: () => setState(() => _isNightMode = !_isNightMode),
                     isActive: _isNightMode,
                   ),
+
                   const SizedBox(height: 12),
                   _buildProfessionalControl(
                     icon: _showUI ? Icons.visibility : Icons.visibility_off,
@@ -830,85 +948,9 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
                 bottom: 16,
                 left: 16,
                 right: 16,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withAlpha(180),
-                    borderRadius: BorderRadius.circular(25),
-                    border: Border.all(color: AppColors.primary.withAlpha(100)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Zoom: ${(_zoom * 100).toStringAsFixed(0)}%',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
-                      ),
-                      Text(
-                        'Eventos: ${_getFilteredEvents().length}',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
-                      ),
-                      Text(
-                        _isAutoRotating ? 'Auto-Rotação: ON' : 'Manual',
-                        style: TextStyle(
-                          color: _isAutoRotating ? AppColors.primary : Colors.white70,
-                          fontSize: 12,
-                          fontWeight: _isAutoRotating ? FontWeight.bold : FontWeight.normal,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                child: _buildBottomInfoBar(),
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfessionalControl({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    bool isActive = false,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 60,
-        height: 60,
-        decoration: BoxDecoration(
-          color: isActive ? AppColors.primary.withAlpha(200) : Colors.black.withAlpha(180),
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: isActive ? AppColors.primary : Colors.white.withAlpha(76),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(100),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              color: isActive ? Colors.white : Colors.white70,
-              size: 20,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                color: isActive ? Colors.white : Colors.white70,
-                fontSize: 8,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
           ],
         ),
       ),
@@ -1003,4 +1045,7 @@ class _GlobeScreenState extends State<GlobeScreen> with TickerProviderStateMixin
 
     return markers;
   }
-} 
+
+
+
+  } 
