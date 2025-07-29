@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 class MusicEvent {
@@ -170,6 +171,35 @@ extension EventTypeExtension on EventType {
         return '📚';
       case EventType.meetup:
         return '👥';
+    }
+  }
+
+  IconData get iconData {
+    switch (this) {
+      case EventType.concert:
+        return Icons.mic;
+      case EventType.festival:
+        return Icons.festival;
+      case EventType.clubNight:
+        return Icons.nightlife;
+      case EventType.openMic:
+        return Icons.record_voice_over;
+      case EventType.listeningParty:
+        return Icons.headphones;
+      case EventType.releaseParty:
+        return Icons.launch;
+      case EventType.acoustic:
+        return Icons.music_note;
+      case EventType.djSet:
+        return Icons.equalizer;
+      case EventType.karaoke:
+        return Icons.piano;
+      case EventType.battle:
+        return Icons.sports_mma;
+      case EventType.workshop:
+        return Icons.school;
+      case EventType.meetup:
+        return Icons.group;
     }
   }
 }
