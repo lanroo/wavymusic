@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'features/auth/onboarding_screen.dart';
 import 'features/feed/feed_screen.dart';
-import 'features/home/home_screen.dart';
+import 'features/home/globe_screen.dart';
 import 'features/notifications/notifications_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/settings/settings_screen.dart';
@@ -73,7 +73,7 @@ class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
 
   final List<Widget> _screens = [
-    const HomeScreen(),
+    const GlobeScreen(),
     const FeedScreen(),
   ];
 
@@ -98,9 +98,9 @@ class _MainScreenState extends State<MainScreen> {
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map),
-            label: 'Map',
+            icon: Icon(Icons.public_outlined),
+            selectedIcon: Icon(Icons.public),
+            label: 'Globe',
           ),
           NavigationDestination(
             icon: Icon(Icons.music_note_outlined),
