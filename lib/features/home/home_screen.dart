@@ -218,6 +218,21 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildMusicBubble(MapUser user) {
+    // Determina se é um post ou track atual
+    final bool isPost = user.musicPost != null;
+    final String title = isPost ? user.musicPost!.title : (user.currentTrack?.title ?? 'Unknown');
+    final String artist = isPost ? user.musicPost!.artist : (user.currentTrack?.artist ?? 'Unknown Artist');
+    final String? albumArt = isPost ? user.musicPost!.albumArt : user.currentTrack?.albumArt;
+    final String streamingService = isPost ? user.musicPost!.streamingService : (user.currentTrack?.streamingService ?? 'spotify');
+    final TrackStats stats = isPost ? user.musicPost!.stats : (user.currentTrack?.stats ?? TrackStats(
+      listenerCount: 0,
+      likeCount: 0,
+      genres: ['Unknown'],
+      duration: const Duration(minutes: 3),
+      energy: 'medium',
+    ));
+    final DateTime timestamp = isPost ? user.musicPost!.postedAt : (user.currentTrack?.startedPlaying ?? DateTime.now());
+
     return Container(
       width: 300,
       padding: const EdgeInsets.all(16),
@@ -241,13 +256,36 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      user.name,
-                      style: const TextStyle(
-                        color: AppColors.text,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          user.name,
+                          style: const TextStyle(
+                            color: AppColors.text,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        // Indicador de post se for um post musical
+                        if (isPost) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withAlpha((0.2 * 255).round()),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: Text(
+                              _getPostTypeLabel(user.musicPost!.postType),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     Text(
                       user.username,
@@ -267,14 +305,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 16),
           // Capa do álbum
-          if (user.currentTrack.albumArt != null)
+          if (albumArt != null)
             Container(
               width: double.infinity,
               height: 150,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(8),
                 image: DecorationImage(
-                  image: NetworkImage(user.currentTrack.albumArt!),
+                  image: NetworkImage(albumArt),
                   fit: BoxFit.cover,
                 ),
               ),
@@ -289,14 +327,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: _getStreamingColor(user.currentTrack.streamingService)
+                  color: _getStreamingColor(streamingService)
                       .withAlpha((0.1 * 255).round()),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  user.currentTrack.streamingService,
+                  streamingService,
                   style: TextStyle(
-                    color: _getStreamingColor(user.currentTrack.streamingService),
+                    color: _getStreamingColor(streamingService),
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
@@ -321,7 +359,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      user.currentTrack.stats.energy,
+                      stats.energy,
                       style: const TextStyle(
                         color: AppColors.text,
                         fontSize: 12,
@@ -335,7 +373,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 12),
           Text(
-            user.currentTrack.title,
+            title,
             style: const TextStyle(
               color: AppColors.text,
               fontSize: 18,
@@ -344,7 +382,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ),
           ),
           Text(
-            user.currentTrack.artist,
+            artist,
             style: const TextStyle(
               color: AppColors.textLight,
               fontSize: 16,
@@ -357,12 +395,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             children: [
               _buildStatButton(
                 Icons.favorite_border,
-                user.currentTrack.stats.likeCount.toString(),
+                stats.likeCount.toString(),
               ),
               const SizedBox(width: 24),
               _buildStatButton(
                 Icons.headphones,
-                user.currentTrack.stats.listenerCount.toString(),
+                stats.listenerCount.toString(),
               ),
               const SizedBox(width: 24),
               _buildStatButton(
@@ -371,7 +409,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
               const Spacer(),
               Text(
-                _getTimeAgo(user.currentTrack.startedPlaying),
+                _getTimeAgo(timestamp),
                 style: const TextStyle(
                   color: AppColors.textLight,
                   fontSize: 12,
@@ -424,6 +462,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       return '${difference.inHours}h ago';
     } else {
       return '${difference.inDays}d ago';
+    }
+  }
+
+  String _getPostTypeLabel(String postType) {
+    switch (postType) {
+      case 'new_release':
+        return 'NEW';
+      case 'recommendation':
+        return 'REC';
+      case 'throwback':
+        return 'TBT';
+      default:
+        return 'POST';
     }
   }
 

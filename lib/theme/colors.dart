@@ -1,35 +1,43 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Cores principais
-  static const primary = Color(0xFF1DB954);    // Verde Spotify
-  static const secondary = Color(0xFF1ED760);  // Verde claro
-  static const background = Color(0xFF121212); // Preto Spotify
-  static const surface = Color(0xFF282828);    // Cinza escuro
-  static const cardColor = Color(0xFF181818);  // Cinza mais escuro
-  
-  // Texto
-  static const text = Color(0xFFFFFFFF);       // Branco
-  static const textLight = Color(0xFFB3B3B3);  // Cinza claro
-  static const textMuted = Color(0xFF727272);  // Cinza mais escuro
-  
-  // Gradientes
-  static const gradientDark = [
-    Color(0xFF121212),
-    Color(0xFF181818),
-  ];
-  
-  // Status
-  static const success = Color(0xFF1DB954);    // Verde
-  static const error = Color(0xFFE91429);      // Vermelho Spotify
-  static const warning = Color(0xFFFFCE00);    // Amarelo
-  
-  // Overlay
-  static const overlay = Color(0x1AFFFFFF);    // Branco 10%
-  static const overlayStrong = Color(0x33FFFFFF); // Branco 20%
-  
-  // Plataformas
-  static const spotify = Color(0xFF1DB954);    // Verde Spotify
-  static const appleMusic = Color(0xFFFA466E); // Rosa Apple Music
-  static const youtube = Color(0xFFFF0000);    // Vermelho YouTube
+  // Brand Colors
+  static const primary = Color(0xFF1DB954);    // Spotify Green
+  static const secondary = Color(0xFF535353);  // Dark Gray
+  static const background = Color(0xFF121212); // Spotify Black
+  static const surface = Color(0xFF282828);    // Dark Surface
+  static const cardColor = Color(0xFF181818);  // Card Background
+  static const overlay = Color(0xFF282828);    // Overlay Color
+
+  // Text Colors
+  static const text = Color(0xFFFFFFFF);       // White
+  static const textLight = Color(0xFFB3B3B3);  // Light Gray
+
+  // Streaming Services
+  static const spotify = Color(0xFF1DB954);    // Spotify Green
+  static const appleMusic = Color(0xFFFC3C44); // Apple Music Red
+  static const youtube = Color(0xFFFF0000);    // YouTube Red
+  static const tidal = Color(0xFF000000);      // Tidal Black
+
+  // Map Colors
+  static const mapBackground = Color(0xFF0A0A0A);  // Darker than background
+  static const mapOverlay = Color(0xFF1DB954);     // Spotify Green with transparency
+  static const mapMarker = Color(0xFF1DB954);      // Spotify Green
+  static const mapMarkerBorder = Color(0xFFFFFFFF); // White
+  static const mapMarkerShadow = Color(0xFF000000); // Black with transparency
+  static const mapLocationDot = Color(0xFF1DB954);  // Spotify Green
+  static const mapLocationRing = Color(0xFF1DB954); // Spotify Green with transparency
+
+  // Gradients
+  static const gradientDark = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [
+      Color(0xFF000000),
+      Color(0x00000000),
+    ],
+  );
+
+  // Error
+  static const error = Color(0xFFFF3B30);      // Red
 } 

@@ -37,6 +37,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   ];
 
   final List<MapUser> _users = [
+    // Artistas verificados com posts musicais
     MapUser(
       id: '1',
       name: 'Anitta',
@@ -50,21 +51,23 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
         topGenres: ['Pop', 'Funk', 'Latin'],
         currentStreak: '30 days',
       ),
-      currentTrack: CurrentTrack(
-        title: 'Cruel Summer',
-        artist: 'Taylor Swift',
-        albumArt: 'https://i.scdn.co/image/ab67616d0000b273e787cffec20aa2a396a61647',
+      musicPost: MusicPost(
+        title: 'Envolver',
+        artist: 'Anitta',
+        albumArt: 'https://i.scdn.co/image/ab67616d0000b273e23c2b02e1e0c3b9d2c3a5a6',
         streamingService: 'spotify',
         stats: TrackStats(
-          listenerCount: 25600,
-          likeCount: 1200,
-          genres: ['Pop'],
-          duration: const Duration(minutes: 2, seconds: 58),
+          listenerCount: 125000,
+          likeCount: 8500,
+          genres: ['Pop', 'Funk'],
+          duration: const Duration(minutes: 3, seconds: 15),
           energy: 'high',
         ),
-        startedPlaying: DateTime.now().subtract(const Duration(minutes: 1)),
+        postedAt: DateTime.now().subtract(const Duration(minutes: 30)),
+        postType: 'new_release',
+        message: 'Minha nova música acabou de sair! Espero que vocês amem tanto quanto eu amo! 💃🎵',
       ),
-      mood: 'Feeling the pop vibes 💃',
+      mood: 'Excited about my new release! 🚀',
     ),
     MapUser(
       id: '2',
@@ -108,21 +111,23 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
         topGenres: ['R&B', 'Pop', 'Soul'],
         currentStreak: '45 days',
       ),
-      currentTrack: CurrentTrack(
-        title: 'Kill Bill',
-        artist: 'SZA',
-        albumArt: 'https://i.scdn.co/image/ab67616d0000b2730c471c36970b9406233842a5',
+      musicPost: MusicPost(
+        title: 'Crazy In Love',
+        artist: 'Beyoncé',
+        albumArt: 'https://i.scdn.co/image/ab67616d0000b2736d9f0ec2c2b4e4b7d2c5a8a9',
         streamingService: 'tidal',
         stats: TrackStats(
-          listenerCount: 32100,
-          likeCount: 1500,
+          listenerCount: 89000,
+          likeCount: 12000,
           genres: ['R&B', 'Pop'],
-          duration: const Duration(minutes: 2, seconds: 33),
-          energy: 'medium',
+          duration: const Duration(minutes: 3, seconds: 56),
+          energy: 'high',
         ),
-        startedPlaying: DateTime.now().subtract(const Duration(minutes: 4)),
+        postedAt: DateTime.now().subtract(const Duration(hours: 2)),
+        postType: 'throwback',
+        message: 'Throwback to this classic! Still makes me feel so powerful 👑✨',
       ),
-      mood: 'Feeling the R&B 👑',
+      mood: 'Feeling nostalgic 👑',
     ),
     MapUser(
       id: '4',
@@ -166,21 +171,23 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
         topGenres: ['Pop', 'Latin', 'Dance'],
         currentStreak: '14 days',
       ),
-      currentTrack: CurrentTrack(
-        title: 'vampire',
-        artist: 'Olivia Rodrigo',
-        albumArt: 'https://i.scdn.co/image/ab67616d0000b273e85259a1cae29a8d91f2093d',
+      musicPost: MusicPost(
+        title: 'Bam Bam',
+        artist: 'Camila Cabello ft. Ed Sheeran',
+        albumArt: 'https://i.scdn.co/image/ab67616d0000b2735f53c0dbe5190c6c44d9markers',
         streamingService: 'spotify',
         stats: TrackStats(
-          listenerCount: 24700,
-          likeCount: 1150,
-          genres: ['Pop', 'Alternative'],
-          duration: const Duration(minutes: 3, seconds: 39),
-          energy: 'medium',
+          listenerCount: 67000,
+          likeCount: 4200,
+          genres: ['Pop', 'Latin'],
+          duration: const Duration(minutes: 3, seconds: 26),
+          energy: 'high',
         ),
-        startedPlaying: DateTime.now().subtract(const Duration(minutes: 5)),
+        postedAt: DateTime.now().subtract(const Duration(minutes: 45)),
+        postType: 'recommendation',
+        message: 'This collaboration with Ed was so special to make! Hope you love it as much as we do 💕',
       ),
-      mood: 'This song! 🎵',
+      mood: 'Grateful for amazing collaborations! 🎵',
     ),
     MapUser(
       id: '6',
@@ -443,42 +450,37 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   }
 
   List<MapUser> get _filteredUsers {
-    // Primeiro filtra apenas usuários que estão ouvindo música agora
+    // Primeiro filtra apenas usuários que têm conteúdo ativo (ouvindo ou postaram)
     final activeUsers = _users.where((user) {
-      final songProgress = DateTime.now().difference(user.currentTrack.startedPlaying);
-      return songProgress <= user.currentTrack.stats.duration;
+      if (user.musicPost != null) {
+        // Se é um post musical, considera ativo se foi postado nas últimas 24 horas
+        final timeSincePost = DateTime.now().difference(user.musicPost!.postedAt);
+        return timeSincePost <= const Duration(hours: 24);
+      } else if (user.currentTrack != null) {
+        // Se está ouvindo música, considera ativo se começou há menos de 10 minutos
+        final songProgress = DateTime.now().difference(user.currentTrack!.startedPlaying);
+        return songProgress <= const Duration(minutes: 10);
+      }
+      return false;
     }).toList();
 
-    // Primeiro aplica o filtro principal (Following/Popular)
-    List<MapUser> filteredList;
-    switch (_currentFilter) {
-      case 'Following':
-        filteredList = activeUsers.where((user) => _userService.isFollowing(user.id)).toList();
-        break;
-      case 'Popular':
-        filteredList = List.from(activeUsers)
-          ..sort((a, b) => b.currentTrack.stats.listenerCount.compareTo(a.currentTrack.stats.listenerCount));
-        break;
-      default:
-        filteredList = activeUsers;
+    // Aplica o filtro principal (Following/Popular)
+    if (_currentFilter == 'Following') {
+      // No Following, mostra todos que o usuário segue (verificados ou não)
+      return activeUsers.where((user) => _userService.isFollowing(user.id)).toList();
     }
 
+    // Para Popular, primeiro remove os que já seguimos
+    final unfollowedUsers = activeUsers.where((user) => !_userService.isFollowing(user.id)).toList();
+    
     // Depois aplica o filtro da tab selecionada
-    if (_currentFilter != 'Following') {
-      if (_tabController.index == 0) {
-        // Network - mostra aleatoriamente
-        return List.from(filteredList)..shuffle();
-      } else {
-        // Verified - filtra apenas verificados
-        return filteredList.where((user) => 
-          user.stats.followers > 500000 || // Mais de 500K seguidores
-          ['Camila Cabello', 'Bruno Mars', 'Anitta', 'Beyoncé', 'Taylor Swift'] // Artistas verificados
-              .contains(user.name)
-        ).toList();
-      }
+    if (_tabController.index == 0) {
+      // Network - apenas usuários não verificados que ainda não seguimos
+      return unfollowedUsers.where((user) => !_isVerified(user)).toList();
+    } else {
+      // Verified - apenas artistas verificados que ainda não seguimos
+      return unfollowedUsers.where((user) => _isVerified(user)).toList();
     }
-
-    return filteredList;
   }
 
   void _toggleFilterMenu() {
@@ -635,9 +637,23 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
 
   Widget _buildMusicCard(MapUser user) {
     final isVerified = _isVerified(user);
-    final songProgress = DateTime.now().difference(user.currentTrack.startedPlaying);
-    final songDuration = user.currentTrack.stats.duration;
-    final progress = songProgress.inMilliseconds / songDuration.inMilliseconds;
+    
+    // Determina se é um post ou track atual
+    final bool isPost = user.musicPost != null;
+    final String title = isPost ? user.musicPost!.title : user.currentTrack!.title;
+    final String artist = isPost ? user.musicPost!.artist : user.currentTrack!.artist;
+    final String? albumArt = isPost ? user.musicPost!.albumArt : user.currentTrack!.albumArt;
+    final String streamingService = isPost ? user.musicPost!.streamingService : user.currentTrack!.streamingService;
+    final TrackStats stats = isPost ? user.musicPost!.stats : user.currentTrack!.stats;
+    final DateTime timestamp = isPost ? user.musicPost!.postedAt : user.currentTrack!.startedPlaying;
+    
+    // Calcula progresso para tracks ou tempo desde post
+    double? progress;
+    if (!isPost && user.currentTrack != null) {
+      final songProgress = DateTime.now().difference(user.currentTrack!.startedPlaying);
+      final songDuration = user.currentTrack!.stats.duration;
+      progress = songProgress.inMilliseconds / songDuration.inMilliseconds;
+    }
 
     return Card(
       color: AppColors.surface,
@@ -770,18 +786,50 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 ),
               ],
             ),
+            
+            // Post type indicator (só para posts)
+            if (isPost) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withAlpha((0.1 * 255).round()),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _getPostTypeIcon(user.musicPost!.postType),
+                      size: 14,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _getPostTypeLabel(user.musicPost!.postType),
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            
             // Streaming service and time
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Row(
                 children: [
                   Text(
-                    _getStreamingEmoji(user.currentTrack.streamingService),
+                    _getStreamingEmoji(streamingService),
                     style: const TextStyle(fontSize: 14),
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    user.currentTrack.streamingService.toUpperCase(),
+                    streamingService.toUpperCase(),
                     style: const TextStyle(
                       color: AppColors.textLight,
                       fontSize: 12,
@@ -797,7 +845,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    _getTimeAgo(user.currentTrack.startedPlaying),
+                    _getTimeAgo(timestamp),
                     style: const TextStyle(
                       color: AppColors.textLight,
                       fontSize: 12,
@@ -807,23 +855,24 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
               ),
             ),
             const SizedBox(height: 16),
+            
             // Album art and track info
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Album art with rotation animation
+                // Album art with rotation animation (só para tracks)
                 AnimatedBuilder(
                   animation: _albumArtAnimation,
                   builder: (context, child) {
                     return Transform.rotate(
-                      angle: _albumArtAnimation.value,
+                      angle: !isPost ? _albumArtAnimation.value : 0, // Só roda se não for post
                       child: Container(
                         width: 80,
                         height: 80,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           image: DecorationImage(
-                            image: NetworkImage(user.currentTrack.albumArt!),
+                            image: NetworkImage(albumArt ?? 'https://via.placeholder.com/80'),
                             fit: BoxFit.cover,
                           ),
                         ),
@@ -838,7 +887,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        user.currentTrack.title,
+                        title,
                         style: const TextStyle(
                           color: AppColors.text,
                           fontSize: 18,
@@ -847,53 +896,86 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        user.currentTrack.artist,
+                        artist,
                         style: const TextStyle(
                           color: AppColors.textLight,
                           fontSize: 16,
                         ),
                       ),
                       const SizedBox(height: 12),
-                      // Progress bar
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(2),
-                            child: LinearProgressIndicator(
-                              value: progress,
-                              backgroundColor: AppColors.primary.withAlpha((0.1 * 255).round()),
-                              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
-                              minHeight: 3,
+                      
+                      // Progress bar (só para tracks) ou duração (para posts)
+                      if (!isPost && progress != null) ...[
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(2),
+                              child: LinearProgressIndicator(
+                                value: progress,
+                                backgroundColor: AppColors.primary.withAlpha((0.1 * 255).round()),
+                                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                                minHeight: 3,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                _formatDuration(songProgress),
-                                style: const TextStyle(
-                                  color: AppColors.primary,
-                                  fontSize: 12,
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  _formatDuration(DateTime.now().difference(user.currentTrack!.startedPlaying)),
+                                  style: const TextStyle(
+                                    color: AppColors.primary,
+                                    fontSize: 12,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                _formatDuration(songDuration),
-                                style: const TextStyle(
-                                  color: AppColors.textLight,
-                                  fontSize: 12,
+                                Text(
+                                  _formatDuration(stats.duration),
+                                  style: const TextStyle(
+                                    color: AppColors.textLight,
+                                    fontSize: 12,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
+                          ],
+                        ),
+                      ] else ...[
+                        // Para posts, mostra apenas a duração
+                        Text(
+                          _formatDuration(stats.duration),
+                          style: const TextStyle(
+                            color: AppColors.textLight,
+                            fontSize: 12,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ],
             ),
+            
+            // Mensagem do post (só para posts)
+            if (isPost && user.musicPost!.message != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.cardColor,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  user.musicPost!.message!,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+            ],
+            
             const SizedBox(height: 16),
             // Action buttons
             Row(
@@ -950,7 +1032,8 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   }
 
   void _showOptionsMenu(BuildContext context, MapUser user) {
-    final service = _getStreamingService(user.currentTrack.streamingService);
+    final String streamingService = user.musicPost?.streamingService ?? user.currentTrack?.streamingService ?? 'spotify';
+    final service = _getStreamingService(streamingService);
     final isFollowing = _userService.isFollowing(user.id);
 
     showModalBottomSheet(
@@ -1042,7 +1125,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
               ],
             ),
           ),
-          // Current track
+          // Current track/post
           Container(
             margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             padding: const EdgeInsets.all(12),
@@ -1060,7 +1143,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: Image.network(
-                    user.currentTrack.albumArt ?? 'https://via.placeholder.com/40',
+                    (user.musicPost?.albumArt ?? user.currentTrack?.albumArt) ?? 'https://via.placeholder.com/40',
                     width: 40,
                     height: 40,
                     fit: BoxFit.cover,
@@ -1073,7 +1156,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        user.currentTrack.title,
+                        (user.musicPost?.title ?? user.currentTrack?.title) ?? 'Unknown',
                         style: const TextStyle(
                           color: AppColors.text,
                           fontSize: 14,
@@ -1084,7 +1167,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        user.currentTrack.artist,
+                        (user.musicPost?.artist ?? user.currentTrack?.artist) ?? 'Unknown Artist',
                         style: TextStyle(
                           color: AppColors.textLight,
                           fontSize: 12,
@@ -1136,7 +1219,9 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                   label: 'Open in ${service.name}',
                   onTap: () {
                     Navigator.pop(context);
-                    _openInStreamingService(user.currentTrack);
+                    if (user.currentTrack != null) {
+                      _openInStreamingService(user.currentTrack!);
+                    }
                   },
                 ),
                 // Add to Playlist
@@ -1406,7 +1491,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                   indicatorSize: TabBarIndicatorSize.tab,
                   dividerColor: Colors.transparent,
                   splashFactory: NoSplash.splashFactory,
-                  overlayColor: MaterialStateProperty.all(Colors.transparent),
+                  overlayColor: WidgetStateProperty.all(Colors.transparent),
                   labelStyle: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -1484,7 +1569,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 duration: const Duration(milliseconds: 300),
                 child: filteredUsers.isEmpty
                   ? Center(
-                      key: ValueKey('empty-${_currentFilter}-${_tabController.index}'),
+                      key: ValueKey('empty-$_currentFilter-$_tabController.index'),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -1519,7 +1604,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                       ),
                     )
                   : ListView.separated(
-                      key: ValueKey('list-${_currentFilter}-${_tabController.index}'),
+                      key: ValueKey('list-$_currentFilter-$_tabController.index'),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       itemCount: filteredUsers.length,
                       separatorBuilder: (context, index) => const SizedBox(height: 16),
@@ -1527,7 +1612,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                         final user = filteredUsers[index];
                         return TrackVisibilityDetector(
                           trackId: user.id,
-                          audioUrl: 'https://example.com/audio/${user.currentTrack.title}.mp3',
+                          audioUrl: 'https://example.com/audio/${(user.musicPost?.title ?? user.currentTrack?.title) ?? 'unknown'}.mp3',
                           child: _buildMusicCard(user),
                         );
                       },
@@ -1559,6 +1644,32 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
       return '${(number / 1000).toStringAsFixed(1)}K';
     }
     return number.toString();
+  }
+
+  IconData _getPostTypeIcon(String postType) {
+    switch (postType) {
+      case 'new_release':
+        return Icons.fiber_new;
+      case 'recommendation':
+        return Icons.recommend;
+      case 'throwback':
+        return Icons.history;
+      default:
+        return Icons.music_note;
+    }
+  }
+
+  String _getPostTypeLabel(String postType) {
+    switch (postType) {
+      case 'new_release':
+        return 'New Release';
+      case 'recommendation':
+        return 'Recommendation';
+      case 'throwback':
+        return 'Throwback';
+      default:
+        return 'Music Post';
+    }
   }
 }
 

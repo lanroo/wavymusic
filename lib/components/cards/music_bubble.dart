@@ -16,6 +16,12 @@ class MusicBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Determina se é um post ou track atual
+    final bool isPost = user.musicPost != null;
+    final String title = isPost ? user.musicPost!.title : (user.currentTrack?.title ?? 'Unknown');
+    final String artist = isPost ? user.musicPost!.artist : (user.currentTrack?.artist ?? 'Unknown Artist');
+    final String streamingService = isPost ? user.musicPost!.streamingService : (user.currentTrack?.streamingService ?? 'spotify');
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -48,16 +54,39 @@ class MusicBubble extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      user.name,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.text,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          user.name,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.text,
+                          ),
+                        ),
+                        // Indicador de post se for um post musical
+                        if (isPost) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withAlpha((0.2 * 255).round()),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: Text(
+                              _getPostTypeLabel(user.musicPost!.postType),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     Text(
-                      user.currentTrack.title,
+                      title,
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -69,7 +98,7 @@ class MusicBubble extends StatelessWidget {
                 ),
               ),
               // Serviço de streaming
-              _buildStreamingTag(user.currentTrack.streamingService),
+              _buildStreamingTag(streamingService),
             ],
           ),
           const SizedBox(height: 16),
@@ -78,7 +107,7 @@ class MusicBubble extends StatelessWidget {
             children: [
               // Artista
               Text(
-                user.currentTrack.artist,
+                artist,
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w400,
@@ -119,6 +148,19 @@ class MusicBubble extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _getPostTypeLabel(String postType) {
+    switch (postType) {
+      case 'new_release':
+        return 'NEW';
+      case 'recommendation':
+        return 'REC';
+      case 'throwback':
+        return 'TBT';
+      default:
+        return 'POST';
+    }
   }
 
   Widget _buildStreamingTag(String service) {

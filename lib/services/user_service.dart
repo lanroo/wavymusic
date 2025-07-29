@@ -42,8 +42,8 @@ class UserService {
 
   // Lista de IDs de usuários que o usuário atual segue
   final Set<String> _followedUsers = {
-    '2', // João Santos (Bruno Mars)
-    '4', // Pedro Oliveira (Beyoncé)
+    '6', // Lucas Silva (usuário regular)
+    '8', // Pedro Santos (usuário regular)
   };
 
   // Verifica se o usuário atual está seguindo um usuário específico
@@ -103,7 +103,8 @@ class UserService {
                   style: const TextStyle(color: AppColors.text),
                 ),
                 onTap: () {
-                  addToPlaylist(playlist, '${user.currentTrack.title}-${user.currentTrack.artist}');
+                  final trackInfo = _getTrackInfo(user);
+                  addToPlaylist(playlist, '${trackInfo['title']}-${trackInfo['artist']}');
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -175,7 +176,8 @@ class UserService {
               final name = textController.text.trim();
               if (name.isNotEmpty) {
                 _playlists[name] = [];
-                addToPlaylist(name, '${user.currentTrack.title}-${user.currentTrack.artist}');
+                final trackInfo = _getTrackInfo(user);
+                addToPlaylist(name, '${trackInfo['title']}-${trackInfo['artist']}');
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -252,13 +254,14 @@ class UserService {
 
     try {
       await Future.delayed(const Duration(seconds: 1));
+      final trackInfo = _getTrackInfo(user);
       final report = {
         'userId': user.id,
         'reason': reason,
         'timestamp': DateTime.now().toIso8601String(),
         'reportedContent': {
-          'track': user.currentTrack.title,
-          'artist': user.currentTrack.artist,
+          'track': trackInfo['title'],
+          'artist': trackInfo['artist'],
         },
       };
       debugPrint('Report enviado: $report');
@@ -286,12 +289,12 @@ class UserService {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
     try {
-      final track = user.currentTrack;
+      final trackInfo = _getTrackInfo(user);
       final message = '''
 🎵 Check out what I'm listening to on Wavy!
 
-${track.title}
-by ${track.artist}
+${trackInfo['title']}
+by ${trackInfo['artist']}
 ''';
 
       await Share.share(
@@ -307,5 +310,20 @@ by ${track.artist}
         ),
       );
     }
+  }
+
+  Map<String, String> _getTrackInfo(MapUser user) {
+    if (user.currentTrack != null) {
+      return {
+        'title': user.currentTrack!.title,
+        'artist': user.currentTrack!.artist,
+      };
+    } else if (user.musicPost != null) {
+      return {
+        'title': user.musicPost!.title,
+        'artist': user.musicPost!.artist,
+      };
+    }
+    return {'title': '', 'artist': ''};
   }
 } 
